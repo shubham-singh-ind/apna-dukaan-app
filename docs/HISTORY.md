@@ -2,6 +2,13 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-12 — First Android release APK
+
+- Added `android.permission.INTERNET` to the main manifest. Without it, release builds have no network access.
+- `flutter build apk --release` works (the first run downloads SDK platforms 35/36 and CMake). The APK is still
+  signed with the **debug key**, so it's fine for installing directly but not for the Play Store. A release keystore +
+  `key.properties` is still to do.
+
 ## 2026-12-12 — App foundation and shop management (steps 2 and 3)
 
 - **Foundation:** Riverpod 3, go_router 18 (auth redirect from `sessionProvider`), dio `ApiClient` with Bearer token

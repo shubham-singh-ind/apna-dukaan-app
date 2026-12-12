@@ -48,7 +48,12 @@ flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000   # backe
 flutter run -d chrome --web-port 5050                                       # default API_BASE_URL is production
 flutter analyze
 flutter test
+flutter build apk --release                 # → build/app/outputs/flutter-apk/app-release.apk (debug-signed for now)
+flutter build apk --release --split-per-abi # smaller per-CPU APKs; phones use app-arm64-v8a-release.apk
 ```
+
+Android: `INTERNET` permission must stay in `android/app/src/main/AndroidManifest.xml`. Only debug builds get it
+automatically, so release APKs can't reach the API without it.
 
 ## Conventions
 
