@@ -812,4 +812,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locFailed => 'Couldn\'t get your location. Try again outdoors, or move the map by hand.';
+
+  @override
+  String photosCompressed(String before, String after) {
+    return 'Made smaller for faster upload: $before → $after';
+  }
 }

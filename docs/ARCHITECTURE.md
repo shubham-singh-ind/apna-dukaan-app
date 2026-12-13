@@ -212,8 +212,9 @@ resolve shops:  0 shops  → /shops (empty state + "Add your shop")
 - **Edit screens:** one topic per screen, a Save button pinned to the bottom (disabled until
   something changes), a "discard changes?" prompt when leaving, and a success message.
 - **Photos:** grid with long-press drag to reorder (the first photo is the cover), per-photo upload progress,
-  and tap for View, Make cover or Delete (with a confirm; undo was dropped because deleting can't be undone on the server). Images are resized on the phone (max 1600 px, ~80% quality)
-  before upload, to keep them under the 4 MB limit and fast on slow networks.
+  and tap for View, Make cover or Delete (with a confirm; undo was dropped because deleting can't be undone on the server). Images are made smaller on the device before upload
+  (longest side 1280 px, JPEG quality 75, EXIF/GPS removed), so uploads are fast on slow networks and
+  pages load fast for customers. The preview shows the compressed photo and its size.
 - **Location:** full-screen map with a fixed centre pin (move the map, not the pin), a
   "Use my current location" button, and confirm. Location permission is requested only here, with an explanation shown first.
 - **Add shop:** three steps (Details → Photos → Location), then a "Sent for review" screen.

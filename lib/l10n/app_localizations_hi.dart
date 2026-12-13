@@ -817,4 +817,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get locFailed => 'आपकी जगह नहीं मिल सकी। बाहर जाकर फिर से कोशिश करें, या नक्शा हाथ से खिसकाएँ।';
+
+  @override
+  String photosCompressed(String before, String after) {
+    return 'तेज़ अपलोड के लिए फ़ोटो छोटी की गईं: $before → $after';
+  }
 }

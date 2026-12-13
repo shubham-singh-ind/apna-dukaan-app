@@ -18,7 +18,9 @@ void main() {
     await tester.tap(find.text('Choose from gallery'));
     await tester.pumpAndSettle();
 
-    expect(repo.uploads, ['front.png:image/png', 'inside.png:image/png']);
+    // Photos are compressed to JPEG before upload, and the owner is told how much smaller they got.
+    expect(repo.uploads, ['front.jpg:image/jpeg', 'inside.jpg:image/jpeg']);
+    expect(find.textContaining('Made smaller for faster upload'), findsOneWidget);
     expect(find.text('2 of ${Shop.maxPhotos} photos'), findsOneWidget);
     expect(find.text('Cover'), findsOneWidget);
 

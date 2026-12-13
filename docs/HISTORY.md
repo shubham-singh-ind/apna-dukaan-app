@@ -2,6 +2,21 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-13 — Smaller photos before upload
+
+- **Why:** shop photos were uploaded at up to 1600 px / quality 80 (often 300 KB – 1 MB, PNGs much more), slow on
+  mobile data and for customers on low-end phones.
+- **Now:** every picked photo goes through [PhotoCompressor](../lib/core/images/photo_compressor.dart): longest
+  side at most **1280 px**, **JPEG quality 75**, transparency → white, no EXIF (so no GPS location is shared).
+  Typical result 60–200 KB. Decoding/scaling use dart:ui (works on web); JPEG encoding uses `package:image`
+  in a background isolate (`compute`; inline on web). The picker still does a native first pass (1600 px).
+- **Preview = upload:** the uploading tile shows the compressed image and its size ("107 KB"); a message says
+  how much smaller the photos got ("Made smaller for faster upload: 8.4 MB → 620 KB", also in Hindi).
+  Files are uploaded as `<name>.jpg`. Photos the device can't decode (e.g. some HEIC) show the "not an image" message.
+- The admin panel does the same in the browser (web repo, same date).
+- **Tests:** `test/compressor_test.dart` (3000×2000 photo → 1280×853 JPEG, <¼ the size; transparency → white);
+  widget tests use a pass-through `FakePhotoCompressor`.
+
 ## 2026-12-13 — App icon
 
 - New launcher icon: an orange shop with a map pin, an "OPEN" sign and a chat bubble on dark navy (made by the

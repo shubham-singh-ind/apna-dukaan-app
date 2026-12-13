@@ -48,6 +48,7 @@ lib/features/shops/                  Shop/ShopInput models, ShopsRepository, MyS
                                      list, home, form (edit + add step 1), photos (imagePickerProvider),
                                      location_picker (mapTileUrlProvider), opening_hours, submitted, switcher,
                                      widgets/ (open_now_card). Shop has weeklyHours (WeeklyHours), openNow, openStatus
+lib/core/images/photo_compressor.dart PhotoCompressor (1280 px, JPEG 75, no EXIF) + photoCompressorProvider, formatBytes
 lib/core/location/                   LocationService (geolocator; permission + friendly LocationFailure)
 lib/features/account/                account + change password
 lib/shared/widgets/                  AppLogo, StatusChip, ErrorView/EmptyState/MessageBanner, Skeleton, ShopImage
@@ -101,7 +102,9 @@ automatically, so release APKs can't reach the API without it.
   Material delegates are for the old `flutter/material.dart`.
 - Shop data typed by people (names, categories, localities, timing note, rejection reason) is never translated.
 - API base URL comes only from `--dart-define=API_BASE_URL`.
-- **Device features go behind a provider** so tests can fake them: `imagePickerProvider`,
+- **Photos are always compressed before upload** (`PhotoCompressor`, same settings as the admin's
+  `src/lib/compress-image.ts` in the web repo). The compressed bytes are what the tile previews and what is uploaded.
+- **Device features go behind a provider** so tests can fake them: `imagePickerProvider`, `photoCompressorProvider`,
   `locationServiceProvider`, `mapTileUrlProvider` (null = no tiles, which tests use because they have no network).
 - **Map tiles:** OpenStreetMap's free tiles. Their policy needs the User-Agent (`store.apnadukaan.app`) and the
   attribution shown. They're fine for low traffic; switch to a paid tile provider if usage grows.

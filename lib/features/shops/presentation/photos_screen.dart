@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/images/photo_compressor.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
@@ -15,10 +16,10 @@ import '../application/shops_controller.dart';
 import '../domain/shop.dart';
 import 'widgets/onboarding_steps.dart';
 
-/// Photos are resized on the device before upload: fast on slow networks and
-/// always under the server's 4 MB limit.
-const _maxSide = 1600.0;
-const _quality = 80;
+/// First, cheap pass by the picker (native, keeps memory low for big camera photos). The real shrinking is
+/// [PhotoCompressor] (1280 px, JPEG): its output is what's previewed and uploaded.
+const _pickMaxSide = 1600.0;
+const _pickQuality = 90;
 const _maxBytes = 4 * 1024 * 1024;
 
 /// Picks images. Swapped out in tests.
@@ -64,6 +65,8 @@ class PhotosScreen extends ConsumerWidget {
 /// A photo picked on the device and being (or failed to be) uploaded.
 class _Pending {
   _Pending(this.key, this.bytes, this.filename, this.contentType);
+
+  /// The compressed photo: what the tile previews and what is uploaded.
   final int key;
   final Uint8List bytes;
   final String filename;
@@ -85,6 +88,7 @@ class _Photos extends ConsumerStatefulWidget {
 class _PhotosState extends ConsumerState<_Photos> {
   final List<_Pending> _pending = [];
   bool _uploading = false;
+  bool _preparing = false;
   int _nextKey = 0;
 
   Shop get shop => widget.shop;
@@ -111,16 +115,16 @@ class _PhotosState extends ConsumerState<_Photos> {
       if (source == ImageSource.camera) {
         final f = await picker.pickImage(
           source: ImageSource.camera,
-          maxWidth: _maxSide,
-          maxHeight: _maxSide,
-          imageQuality: _quality,
+          maxWidth: _pickMaxSide,
+          maxHeight: _pickMaxSide,
+          imageQuality: _pickQuality,
         );
         files = [?f];
       } else {
         files = await picker.pickMultiImage(
-          maxWidth: _maxSide,
-          maxHeight: _maxSide,
-          imageQuality: _quality,
+          maxWidth: _pickMaxSide,
+          maxHeight: _pickMaxSide,
+          imageQuality: _pickQuality,
           limit: _remaining > 1 ? _remaining : null,
         );
       }
@@ -133,23 +137,41 @@ class _PhotosState extends ConsumerState<_Photos> {
     final accepted = files.take(_remaining).toList();
     if (accepted.length < files.length) _toast(l.photosPartlyAdded(accepted.length, Shop.maxPhotos));
 
-    for (final f in accepted) {
-      final bytes = await f.readAsBytes();
-      final type = _contentType(f);
-      if (type == null) {
-        _toast(l.photoBadType(f.name));
-        continue;
+    final compressor = ref.read(photoCompressorProvider);
+    var before = 0, after = 0;
+    setState(() => _preparing = true);
+    try {
+      for (final f in accepted) {
+        final CompressedPhoto photo;
+        try {
+          photo = await compressor.compress(await f.readAsBytes());
+        } catch (_) {
+          _toast(l.photoBadType(f.name)); // e.g. HEIC/GIF the device can't decode
+          continue;
+        }
+        if (photo.bytes.length > _maxBytes) {
+          _toast(l.photoTooLarge(f.name));
+          continue;
+        }
+        before += photo.originalSize;
+        after += photo.bytes.length;
+        if (!mounted) return;
+        // Each photo appears (as its compressed version) as soon as it's ready.
+        setState(() => _pending.add(_Pending(_nextKey++, photo.bytes, _jpegName(f.name), CompressedPhoto.contentType)));
+        _drain();
       }
-      if (bytes.length > _maxBytes) {
-        _toast(l.photoTooLarge(f.name));
-        continue;
-      }
-      final ext = type.split('/').last.replaceFirst('jpeg', 'jpg');
-      final name = f.name.trim().isEmpty ? 'photo-${DateTime.now().millisecondsSinceEpoch}.$ext' : f.name;
-      _pending.add(_Pending(_nextKey++, bytes, name, type));
+    } finally {
+      if (mounted) setState(() => _preparing = false);
     }
-    setState(() {});
-    _drain();
+    if (mounted && after > 0 && after < before) _toast(l.photosCompressed(formatBytes(before), formatBytes(after)));
+  }
+
+  /// "IMG_2041.HEIC" → "IMG_2041.jpg"; a blank name (some web pickers) gets one.
+  static String _jpegName(String original) {
+    final name = original.trim();
+    if (name.isEmpty) return 'photo-${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final dot = name.lastIndexOf('.');
+    return '${dot > 0 ? name.substring(0, dot) : name}.jpg';
   }
 
   Future<ImageSource?> _chooseSource() => showModalBottomSheet<ImageSource>(
@@ -175,16 +197,6 @@ class _PhotosState extends ConsumerState<_Photos> {
       ),
     ),
   );
-
-  static String? _contentType(XFile f) {
-    final mime = f.mimeType?.toLowerCase();
-    if (mime == 'image/jpeg' || mime == 'image/png' || mime == 'image/webp') return mime;
-    final name = f.name.toLowerCase();
-    if (name.endsWith('.png')) return 'image/png';
-    if (name.endsWith('.webp')) return 'image/webp';
-    if (name.endsWith('.jpg') || name.endsWith('.jpeg') || mime == null || mime.isEmpty) return 'image/jpeg';
-    return null; // e.g. HEIC/GIF that the picker didn't convert
-  }
 
   /// Uploads waiting photos one at a time (gentle on slow connections).
   Future<void> _drain() async {
@@ -359,7 +371,7 @@ class _PhotosState extends ConsumerState<_Photos> {
             onRetry: () => _retry(p),
             onRemove: () => setState(() => _pending.remove(p)),
           ),
-        if (_remaining > 0) _AddTile(onTap: _add),
+        if (_remaining > 0) _AddTile(onTap: _add, busy: _preparing),
       ]),
     );
 
@@ -575,6 +587,16 @@ class _PendingTile extends StatelessWidget {
         children: [
           Image.memory(pending.bytes, fit: BoxFit.cover, gaplessPlayback: true),
           ColoredBox(color: Colors.black.withValues(alpha: failed ? 0.6 : 0.4)),
+          if (!failed)
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: Text(
+                formatBytes(pending.bytes.length),
+                key: ValueKey('pending-size-${pending.key}'),
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+              ),
+            ),
           if (failed)
             Padding(
               padding: const EdgeInsets.all(6),
@@ -626,8 +648,11 @@ class _PendingTile extends StatelessWidget {
 }
 
 class _AddTile extends StatelessWidget {
-  const _AddTile({required this.onTap});
+  const _AddTile({required this.onTap, this.busy = false});
   final VoidCallback onTap;
+
+  /// Photos are being made smaller.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -637,11 +662,14 @@ class _AddTile extends StatelessWidget {
       child: InkWell(
         key: const Key('photos-add-tile'),
         borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
+        onTap: busy ? null : onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.add_rounded, color: AppColors.brand, size: 30),
+            if (busy)
+              const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3))
+            else
+              const Icon(Icons.add_rounded, color: AppColors.brand, size: 30),
             const SizedBox(height: 4),
             Text(
               context.l10n.add,

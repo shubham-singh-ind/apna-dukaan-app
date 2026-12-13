@@ -399,5 +399,17 @@
   "locDenied": "Location permission was not given. You can still move the map by hand.",
   "locBlockedWeb": "Location is blocked for this site. Allow it in the browser’s site settings.",
   "locBlocked": "Location permission is blocked. Allow it in the app settings.",
-  "locFailed": "Couldn't get your location. Try again outdoors, or move the map by hand."
+  "locFailed": "Couldn't get your location. Try again outdoors, or move the map by hand.",
+  "photosCompressed": "Made smaller for faster upload: {before} → {after}",
+  "@photosCompressed": {
+    "description": "After picking photos: total size before and after compression, e.g. 8.4 MB → 620 KB",
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  }
 }

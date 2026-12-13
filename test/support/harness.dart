@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:apna_dukaan_app/app/app.dart';
+import 'package:apna_dukaan_app/core/images/photo_compressor.dart';
 import 'package:apna_dukaan_app/core/location/location_service.dart';
 import 'package:apna_dukaan_app/core/providers.dart';
 import 'package:apna_dukaan_app/core/settings/language.dart';
@@ -37,6 +39,16 @@ class FakeImagePicker extends ImagePicker {
   }) async => [for (final n in names) XFile.fromData(tinyPng, name: n, path: '/picked/$n', mimeType: 'image/png')];
 }
 
+/// Real compression needs engine image decoding (async outside fake time), so widget tests "compress" by
+/// halving the size. test/compressor_test.dart covers the real one.
+class FakePhotoCompressor extends PhotoCompressor {
+  const FakePhotoCompressor();
+
+  @override
+  Future<CompressedPhoto> compress(Uint8List input) async =>
+      CompressedPhoto(bytes: input, width: 1, height: 1, originalSize: input.length * 2);
+}
+
 class FakeLocationService extends LocationService {
   const FakeLocationService(this.here);
   final LatLng here;
@@ -64,6 +76,7 @@ Future<void> pumpApp(
     mapTileUrlProvider.overrideWithValue(null), // no network in tests
     locationServiceProvider.overrideWithValue(FakeLocationService(here)),
     imagePickerProvider.overrideWithValue(FakeImagePicker(pickedPhotos)),
+    photoCompressorProvider.overrideWithValue(const FakePhotoCompressor()),
     languageStoreProvider.overrideWithValue(languages ?? MemoryLanguageStore()),
   ];
   await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: overrides, child: const ApnaDukaanApp()));

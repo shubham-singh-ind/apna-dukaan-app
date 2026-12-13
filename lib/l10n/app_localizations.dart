@@ -1603,6 +1603,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t get your location. Try again outdoors, or move the map by hand.'**
   String get locFailed;
+
+  /// After picking photos: total size before and after compression, e.g. 8.4 MB → 620 KB
+  ///
+  /// In en, this message translates to:
+  /// **'Made smaller for faster upload: {before} → {after}'**
+  String photosCompressed(String before, String after);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
