@@ -3,20 +3,24 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/settings/language.dart';
+import '../../../l10n/l10n.dart';
 import '../../auth/application/session_controller.dart';
+import '../../settings/presentation/language_sheet.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text("You'll need your username and password to sign in again."),
+        title: Text(l.signOutTitle),
+        content: Text(l.signOutBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(l.signOut)),
         ],
       ),
     );
@@ -27,8 +31,10 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final owner = ref.watch(currentOwnerProvider);
     final theme = Theme.of(context);
+    final l = context.l10n;
+    final language = ref.watch(languageProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: Text(l.account)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -67,23 +73,32 @@ class AccountScreen extends ConsumerWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.storefront_outlined),
-                  title: const Text('My shops'),
+                  title: Text(l.myShops),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.go('/shops?all=1'),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.lock_outline_rounded),
-                  title: const Text('Change password'),
+                  title: Text(l.changePassword),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/account/password'),
                 ),
                 const Divider(),
                 ListTile(
+                  key: const Key('account-language'),
+                  leading: const Icon(Icons.translate_rounded),
+                  title: Text(l.language),
+                  subtitle: Text(language.nativeName),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => showLanguageSheet(context),
+                ),
+                const Divider(),
+                ListTile(
                   leading: const Icon(Icons.logout_rounded, color: AppColors.danger),
-                  title: const Text(
-                    'Sign out',
-                    style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
+                  title: Text(
+                    l.signOut,
+                    style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
                   ),
                   onTap: () => _signOut(context, ref),
                 ),
@@ -91,11 +106,7 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Text(
-            'Need help? Contact the Apna Dukaan team.\nTo change your name or phone, ask the team to update it.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(l.accountHelp, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
         ],
       ),
     );

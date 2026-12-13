@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../l10n/l10n.dart';
 import '../application/shops_controller.dart';
 import '../domain/shop.dart';
 
@@ -18,6 +19,7 @@ class ShopSubmittedScreen extends ConsumerWidget {
     final shop = ref.watch(shopByIdProvider(shopId)).value;
     final theme = Theme.of(context);
     final live = shop?.status == ShopStatus.approved;
+    final l = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -42,16 +44,13 @@ class ShopSubmittedScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    live ? 'All set!' : 'Sent for review',
+                    live ? l.allSet : l.sentForReview,
                     style: theme.textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    live
-                        ? 'Your shop is live on Apna Dukaan.'
-                        : 'The Apna Dukaan team will check your shop and make it visible to customers. '
-                              'You can keep improving it while you wait.',
+                    live ? l.submittedLive : l.submittedPending,
                     style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
@@ -62,16 +61,16 @@ class ShopSubmittedScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Column(
                           children: [
-                            _Done(done: true, label: 'Shop details', detail: shop.name),
+                            _Done(done: true, label: l.shopDetails, detail: shop.name),
                             _Done(
                               done: shop.photos.isNotEmpty,
-                              label: 'Photos',
-                              detail: shop.photos.isEmpty ? 'Add later for more visits' : '${shop.photos.length} added',
+                              label: l.photos,
+                              detail: shop.photos.isEmpty ? l.photosAddLater : l.photosAdded(shop.photos.length),
                             ),
                             _Done(
                               done: shop.hasLocation,
-                              label: 'Map location',
-                              detail: shop.hasLocation ? 'Pinned' : 'Add later so customers can find you',
+                              label: l.mapLocation,
+                              detail: shop.hasLocation ? l.pinned : l.locationAddLater,
                             ),
                           ],
                         ),
@@ -84,7 +83,7 @@ class ShopSubmittedScreen extends ConsumerWidget {
                     child: FilledButton(
                       key: const Key('submitted-done'),
                       onPressed: () => context.go('/shop/$shopId'),
-                      child: const Text('Go to my shop'),
+                      child: Text(l.goToMyShop),
                     ),
                   ),
                 ],

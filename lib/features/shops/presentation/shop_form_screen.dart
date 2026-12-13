@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../application/shops_controller.dart';
@@ -23,7 +24,8 @@ class ShopFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
     final shop = shopId == null ? const AsyncData<Shop?>(null) : ref.watch(shopByIdProvider(shopId!));
-    final title = shopId == null ? 'Add a shop' : 'Edit details';
+    final l = context.l10n;
+    final title = shopId == null ? l.addAShop : l.editDetails;
 
     if (catalog.hasError || shop.hasError) {
       return Scaffold(
@@ -51,11 +53,7 @@ class ShopFormScreen extends ConsumerWidget {
     if (shopId != null && shop.value == null) {
       return Scaffold(
         appBar: AppBar(title: Text(title)),
-        body: const EmptyState(
-          icon: Icons.search_off_rounded,
-          title: 'Shop not found',
-          message: "This shop isn't in your account.",
-        ),
+        body: EmptyState(icon: Icons.search_off_rounded, title: l.shopNotFound, message: l.shopNotInAccount),
       );
     }
     return _ShopForm(title: title, catalog: catalog.value!, shop: shop.value);
@@ -86,7 +84,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
   late String? _localityId = _validId(widget.shop?.locality.id, widget.catalog.localities.map((l) => l.id));
 
   bool _busy = false;
-  String? _error;
+  ApiException? _error;
   Map<String, String> _fieldErrors = const {};
 
   bool get _isCreate => widget.shop == null;
@@ -143,44 +141,44 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
     setState(() => _busy = true);
     final controller = ref.read(myShopsProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
     try {
       if (_isCreate) {
         final shop = await controller.create(_input);
         if (!mounted) return;
-        messenger.showSnackBar(const SnackBar(content: Text('Shop saved. Now add some photos.')));
+        messenger.showSnackBar(SnackBar(content: Text(l.shopSavedAddPhotos)));
         // Steps 2 and 3: photos → map location → "sent for review".
         context.go('/shop/${shop.id}/photos?onboarding=1');
       } else {
         final wasRejected = widget.shop!.status == ShopStatus.rejected;
         await controller.updateShop(widget.shop!.id, _changes);
         if (!mounted) return;
-        messenger.showSnackBar(
-          SnackBar(content: Text(wasRejected ? 'Saved and sent for review again.' : 'Changes saved.')),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(wasRejected ? l.savedResubmitted : l.changesSaved)));
         context.pop();
       }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message;
+        _error = e;
         _fieldErrors = e.fieldErrors;
       });
     }
   }
 
   Future<void> _confirmDiscard() async {
+    final l = context.l10n;
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text("Your changes haven't been saved."),
+        title: Text(l.discardChangesTitle),
+        content: Text(l.discardChangesBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.keepEditing)),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Discard'),
+            child: Text(l.discard),
           ),
         ],
       ),
@@ -194,7 +192,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
     if (v == null || v.trim().isEmpty) return null;
     final digits = v.replaceAll(RegExp(r'\D'), '');
     if (!RegExp(r'^[\d\s+\-()]+$').hasMatch(v) || digits.length < 10 || digits.length > 13) {
-      return 'Enter a valid mobile number';
+      return context.l10n.phoneInvalid;
     }
     return null;
   }
@@ -202,6 +200,8 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
   @override
   Widget build(BuildContext context) {
     final dirty = _dirty;
+    final l = context.l10n;
+    String? serverError(String field) => _fieldErrors[field] == null ? null : l.serverText(_fieldErrors[field]!);
     return PopScope(
       canPop: !dirty || _busy,
       onPopInvokedWithResult: (didPop, _) {
@@ -225,7 +225,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                     )
-                  : Text(_isCreate ? 'Next: add photos' : 'Save changes'),
+                  : Text(_isCreate ? l.nextAddPhotos : l.saveChanges),
             ),
           ),
         ),
@@ -238,18 +238,15 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 const SizedBox(height: 8),
                 const OnboardingSteps(current: 0),
                 const SizedBox(height: 16),
-                const MessageBanner(
-                  tone: BannerTone.info,
-                  message: 'New shops are checked by the Apna Dukaan team before customers can see them.',
-                ),
+                MessageBanner(tone: BannerTone.info, message: l.newShopReviewNote),
                 const SizedBox(height: 16),
               ],
               if (widget.shop?.status == ShopStatus.rejected) ...[
-                MessageBanner(message: 'Changes needed: ${widget.shop!.rejectedReason ?? ''}'),
+                MessageBanner(message: l.changesNeededReason(widget.shop!.rejectedReason ?? '')),
                 const SizedBox(height: 16),
               ],
-              if (_error != null) ...[MessageBanner(message: _error!), const SizedBox(height: 16)],
-              const _SectionLabel('Basics'),
+              if (_error != null) ...[MessageBanner(message: l.apiError(_error!)), const SizedBox(height: 16)],
+              _SectionLabel(l.sectionBasics),
               TextFormField(
                 key: const Key('shop-name'),
                 controller: _name,
@@ -257,9 +254,9 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 maxLength: 120,
-                decoration: const InputDecoration(labelText: 'Shop name', counterText: ''),
-                forceErrorText: _fieldErrors['name'],
-                validator: (v) => _required(v, 'Enter the shop name'),
+                decoration: InputDecoration(labelText: l.shopName, counterText: ''),
+                forceErrorText: serverError('name'),
+                validator: (v) => _required(v, l.shopNameRequired),
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
@@ -267,14 +264,14 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 initialValue: _categoryId,
                 isExpanded: true,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: l.category),
                 items: [for (final c in widget.catalog.categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
                 onChanged: _busy ? null : (v) => setState(() => _categoryId = v),
-                forceErrorText: _fieldErrors['categoryId'],
-                validator: (v) => v == null ? 'Choose a category' : null,
+                forceErrorText: serverError('categoryId'),
+                validator: (v) => v == null ? l.chooseCategory : null,
               ),
               const SizedBox(height: 24),
-              const _SectionLabel('Address'),
+              _SectionLabel(l.address),
               TextFormField(
                 key: const Key('shop-address'),
                 controller: _address,
@@ -283,14 +280,14 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 minLines: 2,
                 maxLines: 3,
                 maxLength: 500,
-                decoration: const InputDecoration(
-                  labelText: 'Shop address',
-                  hintText: 'Shop no., building, street, landmark',
+                decoration: InputDecoration(
+                  labelText: l.shopAddress,
+                  hintText: l.shopAddressHint,
                   counterText: '',
                   alignLabelWithHint: true,
                 ),
-                forceErrorText: _fieldErrors['address'],
-                validator: (v) => _required(v, 'Enter the address'),
+                forceErrorText: serverError('address'),
+                validator: (v) => _required(v, l.addressRequired),
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
@@ -298,7 +295,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 initialValue: _localityId,
                 isExpanded: true,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
-                decoration: const InputDecoration(labelText: 'Locality'),
+                decoration: InputDecoration(labelText: l.locality),
                 items: [
                   for (final l in widget.catalog.localities)
                     DropdownMenuItem(
@@ -307,11 +304,11 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                     ),
                 ],
                 onChanged: _busy ? null : (v) => setState(() => _localityId = v),
-                forceErrorText: _fieldErrors['localityId'],
-                validator: (v) => v == null ? 'Choose a locality' : null,
+                forceErrorText: serverError('localityId'),
+                validator: (v) => v == null ? l.chooseLocality : null,
               ),
               const SizedBox(height: 24),
-              const _SectionLabel('About your shop'),
+              _SectionLabel(l.sectionAbout),
               TextFormField(
                 controller: _description,
                 enabled: !_busy,
@@ -319,23 +316,23 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 minLines: 4,
                 maxLines: 8,
                 maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'What do you sell? Any specialities, home delivery, brands…',
+                decoration: InputDecoration(
+                  labelText: l.description,
+                  hintText: l.descriptionHint,
                   alignLabelWithHint: true,
                 ),
-                forceErrorText: _fieldErrors['description'],
+                forceErrorText: serverError('description'),
               ),
               const SizedBox(height: 16),
-              const _SectionLabel('Contact'),
+              _SectionLabel(l.contact),
               TextFormField(
                 controller: _phone,
                 enabled: !_busy,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d\s+\-()]'))],
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Phone (optional)', prefixIcon: Icon(Icons.call_outlined)),
-                forceErrorText: _fieldErrors['phone'],
+                decoration: InputDecoration(labelText: l.phoneOptional, prefixIcon: const Icon(Icons.call_outlined)),
+                forceErrorText: serverError('phone'),
                 validator: _phoneRule,
               ),
               const SizedBox(height: 14),
@@ -345,11 +342,8 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 keyboardType: TextInputType.phone,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d\s+\-()]'))],
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'WhatsApp (optional)',
-                  prefixIcon: Icon(Icons.chat_outlined),
-                ),
-                forceErrorText: _fieldErrors['whatsapp'],
+                decoration: InputDecoration(labelText: l.whatsappOptional, prefixIcon: const Icon(Icons.chat_outlined)),
+                forceErrorText: serverError('whatsapp'),
                 validator: _phoneRule,
               ),
             ],

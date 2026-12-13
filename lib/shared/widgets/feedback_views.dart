@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/network/api_exception.dart';
+import '../../l10n/l10n.dart';
 
 /// Friendly full-area error with Retry.
 class ErrorView extends StatelessWidget {
@@ -12,8 +13,9 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final offline = error is ApiException && (error as ApiException).isNetwork;
-    final message = error is ApiException ? (error as ApiException).message : 'Something went wrong. Please try again.';
+    final message = l.error(error);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -23,7 +25,7 @@ class ErrorView extends StatelessWidget {
             _IconBubble(icon: offline ? Icons.wifi_off_rounded : Icons.cloud_off_rounded, color: AppColors.neutral),
             const SizedBox(height: 16),
             Text(
-              offline ? "You're offline" : "Couldn't load this",
+              offline ? l.errorOfflineTitle : l.errorLoadTitle,
               style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
@@ -31,11 +33,7 @@ class ErrorView extends StatelessWidget {
             Text(message, style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
+              OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: Text(l.tryAgain)),
             ],
           ],
         ),

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../../shared/widgets/shop_image.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -28,7 +29,9 @@ class ShopHomeScreen extends ConsumerWidget {
     try {
       await ref.read(myShopsProvider.notifier).refresh();
     } on ApiException catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.apiError(e))));
+      }
     }
   }
 
@@ -41,9 +44,9 @@ class ShopHomeScreen extends ConsumerWidget {
         appBar: AppBar(),
         body: EmptyState(
           icon: Icons.search_off_rounded,
-          title: 'Shop not found',
-          message: "This shop isn't in your account.",
-          action: FilledButton(onPressed: () => context.go('/shops?all=1'), child: const Text('Go to my shops')),
+          title: context.l10n.shopNotFound,
+          message: context.l10n.shopNotInAccount,
+          action: FilledButton(onPressed: () => context.go('/shops?all=1'), child: Text(context.l10n.goToMyShops)),
         ),
       ),
       AsyncValue(:final error?) => Scaffold(
@@ -94,6 +97,7 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
     final theme = Theme.of(context);
     final owner = ref.watch(currentOwnerProvider);
     final shopCount = ref.watch(myShopsProvider).value?.length ?? 1;
+    final l = context.l10n;
     void editDetails() => context.push('/shop/${shop.id}/details');
     void editPhotos() => context.push('/shop/${shop.id}/photos');
     void editLocation() => context.push('/shop/${shop.id}/location');
@@ -108,14 +112,14 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
           ..showSnackBar(
             SnackBar(
               content: Text(switch (open) {
-                true => 'Customers now see your shop as open.',
-                false => 'Customers now see your shop as closed.',
-                null => 'Customers now see your usual hours.',
+                true => l.snackOpen,
+                false => l.snackClosed,
+                null => l.snackUsualHours,
               }),
             ),
           );
       } on ApiException catch (e) {
-        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+        messenger.showSnackBar(SnackBar(content: Text(l.apiError(e))));
       }
     }
 
@@ -139,12 +143,12 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
               ),
               actions: [
                 IconButton(
-                  tooltip: shopCount > 1 ? 'Switch shop' : 'Add another shop',
+                  tooltip: shopCount > 1 ? l.switchShop : l.addAnotherShop,
                   icon: const Icon(Icons.swap_horiz_rounded),
                   onPressed: () => showShopSwitcher(context, currentShopId: shop.id),
                 ),
                 IconButton(
-                  tooltip: 'Account',
+                  tooltip: l.account,
                   onPressed: () => context.push('/account'),
                   icon: CircleAvatar(
                     radius: 15,
@@ -205,35 +209,33 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                   const SizedBox(height: 16),
                   _SectionCard(
                     icon: Icons.storefront_outlined,
-                    title: 'Shop details',
+                    title: l.shopDetails,
                     onTap: editDetails,
                     children: [
-                      _InfoRow(label: 'Category', value: shop.category.name),
-                      _InfoRow(label: 'Address', value: '${shop.address}\n${shop.locality.label}'),
-                      _InfoRow(label: 'About', value: shop.description, placeholder: 'Tell customers what you sell'),
+                      _InfoRow(label: l.category, value: shop.category.name),
+                      _InfoRow(label: l.address, value: '${shop.address}\n${shop.locality.label}'),
+                      _InfoRow(label: l.about, value: shop.description, placeholder: l.aboutPlaceholder),
                     ],
                   ),
                   const SizedBox(height: 12),
                   _SectionCard(
                     icon: Icons.call_outlined,
-                    title: 'Contact',
+                    title: l.contact,
                     onTap: editDetails,
                     children: [
-                      _InfoRow(label: 'Phone', value: shop.phone, placeholder: 'Add a phone number'),
-                      _InfoRow(label: 'WhatsApp', value: shop.whatsapp, placeholder: 'Add a WhatsApp number'),
+                      _InfoRow(label: l.phone, value: shop.phone, placeholder: l.addPhone),
+                      _InfoRow(label: l.whatsapp, value: shop.whatsapp, placeholder: l.addWhatsappNumber),
                     ],
                   ),
                   const SizedBox(height: 12),
                   _SectionCard(
                     icon: Icons.schedule_outlined,
-                    title: 'Opening hours',
+                    title: l.openingHours,
                     onTap: editHours,
                     children: [
                       if (shop.weeklyHours == null)
                         Text(
-                          shop.hours?.isNotEmpty == true
-                              ? '${shop.hours}\nSet day-by-day hours so customers see when you are open.'
-                              : 'Not set. Add your hours so customers know when you are open.',
+                          shop.hours?.isNotEmpty == true ? l.hoursNoteOnly(shop.hours!) : l.hoursNotSet,
                           style: theme.textTheme.bodySmall,
                         )
                       else ...[
@@ -248,15 +250,12 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                   const SizedBox(height: 12),
                   _SectionCard(
                     icon: Icons.photo_library_outlined,
-                    title: 'Photos',
+                    title: l.photos,
                     trailing: Text('${shop.photos.length}', style: theme.textTheme.titleSmall),
                     onTap: editPhotos,
                     children: [
                       if (shop.photos.isEmpty)
-                        Text(
-                          'Shops with photos get many more visits. Add your shop front and products.',
-                          style: theme.textTheme.bodySmall,
-                        )
+                        Text(l.photosEmptyHint, style: theme.textTheme.bodySmall)
                       else
                         SizedBox(
                           height: 76,
@@ -272,19 +271,14 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                   const SizedBox(height: 12),
                   _SectionCard(
                     icon: Icons.location_on_outlined,
-                    title: 'Map location',
+                    title: l.mapLocation,
                     onTap: editLocation,
                     children: [
                       if (shop.hasLocation) ...[
                         LocationPreview(lat: shop.lat!, lng: shop.lng!),
                         const SizedBox(height: 8),
                       ],
-                      Text(
-                        shop.hasLocation
-                            ? 'Customers can get directions to your shop.'
-                            : 'Not set yet. Customers use it to find you and get directions.',
-                        style: theme.textTheme.bodySmall,
-                      ),
+                      Text(shop.hasLocation ? l.locationSet : l.locationNotSet, style: theme.textTheme.bodySmall),
                     ],
                   ),
                   if (shop.publicUrl != null) ...[
@@ -292,7 +286,7 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                     OutlinedButton.icon(
                       onPressed: () => launchUrl(Uri.parse(shop.publicUrl!), mode: LaunchMode.externalApplication),
                       icon: const Icon(Icons.open_in_new_rounded),
-                      label: const Text('View on Apna Dukaan'),
+                      label: Text(l.viewOnSite),
                     ),
                   ],
                 ],
@@ -333,7 +327,7 @@ class _EmptyCover extends StatelessWidget {
                   shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.add_a_photo_outlined),
-                label: const Text('Add a cover photo'),
+                label: Text(context.l10n.addCoverPhoto),
               ),
             ),
           ),
@@ -357,9 +351,9 @@ class _Header extends StatelessWidget {
         Flexible(child: Text(shop.name, style: theme.textTheme.headlineSmall)),
         if (shop.verified) ...[
           const SizedBox(width: 6),
-          const Tooltip(
-            message: 'Verified by Apna Dukaan',
-            child: Icon(Icons.verified_rounded, color: AppColors.brand, size: 22),
+          Tooltip(
+            message: context.l10n.verifiedTooltip,
+            child: const Icon(Icons.verified_rounded, color: AppColors.brand, size: 22),
           ),
         ],
         if (onSwitch != null) const Icon(Icons.expand_more_rounded, color: AppColors.textSecondary),
@@ -389,40 +383,30 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return switch (shop) {
-      Shop(status: ShopStatus.pending) => const MessageBanner(
-        tone: BannerTone.warning,
-        message:
-            "We're reviewing your shop. It will appear on Apna Dukaan once approved. You can keep editing meanwhile.",
-      ),
+      Shop(status: ShopStatus.pending) => MessageBanner(tone: BannerTone.warning, message: l.bannerPending),
       Shop(status: ShopStatus.rejected) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MessageBanner(
-            message:
-                'Changes needed: ${shop.rejectedReason ?? 'please review your shop details'}. '
-                'Update your shop and it will be sent for review again.',
-          ),
+          MessageBanner(message: l.bannerRejected(shop.rejectedReason ?? l.rejectedReasonFallback)),
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Edit details'),
+              label: Text(l.editDetails),
             ),
           ),
         ],
       ),
-      Shop(isActive: false) => const MessageBanner(
+      Shop(isActive: false) => MessageBanner(
         tone: BannerTone.info,
         icon: Icons.visibility_off_outlined,
-        message: 'This shop is hidden from customers. Contact the Apna Dukaan team to make it visible again.',
+        message: l.bannerHidden,
       ),
-      _ => const MessageBanner(
-        tone: BannerTone.success,
-        message: 'Your shop is live. Customers nearby can find it on Apna Dukaan.',
-      ),
+      _ => MessageBanner(tone: BannerTone.success, message: l.bannerLive),
     };
   }
 }
@@ -445,13 +429,14 @@ class _ProfileChecklist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final items = [
-      (shop.photos.length >= 3, 'Add at least 3 photos', Icons.photo_camera_outlined, onPhotos),
-      (shop.hasLocation, 'Pin your shop on the map', Icons.location_on_outlined, onLocation),
-      ((shop.description ?? '').trim().length >= 30, 'Describe what you sell', Icons.notes_rounded, onDetails),
-      ((shop.phone ?? '').isNotEmpty, 'Add a phone number', Icons.call_outlined, onDetails),
-      ((shop.whatsapp ?? '').isNotEmpty, 'Add WhatsApp', Icons.chat_outlined, onDetails),
-      (shop.weeklyHours != null, 'Add opening hours', Icons.schedule_outlined, onHours),
+      (shop.photos.length >= 3, l.checklistPhotos, Icons.photo_camera_outlined, onPhotos),
+      (shop.hasLocation, l.checklistLocation, Icons.location_on_outlined, onLocation),
+      ((shop.description ?? '').trim().length >= 30, l.checklistDescription, Icons.notes_rounded, onDetails),
+      ((shop.phone ?? '').isNotEmpty, l.addPhone, Icons.call_outlined, onDetails),
+      ((shop.whatsapp ?? '').isNotEmpty, l.checklistWhatsapp, Icons.chat_outlined, onDetails),
+      (shop.weeklyHours != null, l.addOpeningHours, Icons.schedule_outlined, onHours),
     ];
     final done = items.where((i) => i.$1).length;
     final todo = items.where((i) => !i.$1).toList();
@@ -489,8 +474,8 @@ class _ProfileChecklist extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Complete your shop profile', style: theme.textTheme.titleMedium),
-                      Text('Complete shops get more customers.', style: theme.textTheme.bodySmall),
+                      Text(l.checklistTitle, style: theme.textTheme.titleMedium),
+                      Text(l.checklistSubtitle, style: theme.textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -570,6 +555,7 @@ class _WeekSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now().weekday - 1; // 0 = Monday
+    final l = context.l10n;
     return Column(
       children: [
         for (var i = 0; i < 7; i++)
@@ -581,7 +567,7 @@ class _WeekSummary extends StatelessWidget {
                 SizedBox(
                   width: 84,
                   child: Text(
-                    WeeklyHours.dayNames[i].substring(0, 3) + (i == today ? ' · Today' : ''),
+                    l.dayShort(i) + (i == today ? ' · ${l.today}' : ''),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: i == today ? FontWeight.w800 : FontWeight.w500,
@@ -591,7 +577,7 @@ class _WeekSummary extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    WeeklyHours.formatDay(hours[WeeklyHours.dayKeys[i]]),
+                    l.daySlots(hours[WeeklyHours.dayKeys[i]]),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: i == today ? FontWeight.w800 : FontWeight.w500,

@@ -222,8 +222,14 @@ resolve shops:  0 shops  → /shops (empty state + "Add your shop")
   error states with Retry, large touch targets, light haptics on save.
 
 **Visual style:** Material 3. The indigo seed matches the website, with a warm accent for
-calls to action. Rounded 16 px cards, soft shadows, and Plus Jakarta Sans. Text is kept out of
-images so Hindi can be added later with `flutter_localizations` and ARB files.
+calls to action. Rounded 16 px cards, soft shadows, and Plus Jakarta Sans (Devanagari falls back to the
+system font). Text is kept out of images.
+
+**Language:** English (default) and Hindi. The owner picks it from a button on the login screen or from
+Account → Language; it's saved on the device (SharedPreferences) and loaded before the first frame. All app
+text is in `lib/l10n/app_en.arb` / `app_hi.arb` (gen-l10n). Times in Hindi use the part of the day
+("सुबह 9:00", "शाम 6:30", "रात 9:00"). Known server error messages are translated in the app; shop data typed by
+people is shown as entered.
 
 ### 2.5 Configuration
 

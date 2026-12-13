@@ -1,0 +1,403 @@
+{
+  "@@locale": "en",
+  "appTitle": "Apna Dukaan",
+  "tryAgain": "Try again",
+  "cancel": "Cancel",
+  "discard": "Discard",
+  "keepEditing": "Keep editing",
+  "discardChangesTitle": "Discard changes?",
+  "discardChangesBody": "Your changes haven't been saved.",
+  "shopNotFound": "Shop not found",
+  "shopNotInAccount": "This shop isn't in your account.",
+  "goToMyShops": "Go to my shops",
+  "account": "Account",
+  "delete": "Delete",
+  "settings": "Settings",
+  "skip": "Skip",
+  "today": "Today",
+  "language": "Language",
+  "chooseLanguage": "Choose your language",
+  "chooseLanguageHint": "You can change it anytime from Account.",
+  "errorTimeout": "The server is taking too long. Please try again.",
+  "errorOffline": "No internet connection. Check your network and try again.",
+  "errorCancelled": "Request cancelled.",
+  "errorSignInAgain": "Please sign in again.",
+  "errorNotFound": "Not found.",
+  "errorTooMany": "Too many attempts. Please wait a few minutes.",
+  "errorServer": "Something went wrong on our side. Please try again.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorOfflineTitle": "You're offline",
+  "errorLoadTitle": "Couldn't load this",
+  "srvWrongLogin": "Wrong username or password.",
+  "srvWrongCurrentPassword": "Current password is wrong.",
+  "srvTooMany": "Too many attempts. Please wait 15 minutes and try again.",
+  "srvPasswordShort": "New password must be at least 8 characters.",
+  "srvBadCategory": "Please choose a valid category.",
+  "srvBadLocality": "Please choose a valid locality.",
+  "srvCloseAfterOpen": "Closing time must be after opening time",
+  "srvSecondSlot": "The second slot must start after the first one ends",
+  "srvPhotoNotFound": "Photo not found",
+  "srvImageTooLarge": "Image too large (max 4MB).",
+  "srvRequired": "Required",
+  "splashTagline": "Shop owner app",
+  "loginTitle": "Welcome back",
+  "loginSubtitle": "Sign in to manage your shop on Apna Dukaan.",
+  "loginExpired": "You were signed out. Please sign in again.",
+  "username": "Username",
+  "usernameRequired": "Enter your username",
+  "password": "Password",
+  "passwordRequired": "Enter your password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "signIn": "Sign in",
+  "loginHelp": "Forgot your password or don't have an account?\nContact the Apna Dukaan team. We'll set it up for you.",
+  "signOutTitle": "Sign out?",
+  "signOutBody": "You'll need your username and password to sign in again.",
+  "signOut": "Sign out",
+  "myShops": "My shops",
+  "changePassword": "Change password",
+  "accountHelp": "Need help? Contact the Apna Dukaan team.\nTo change your name or phone, ask the team to update it.",
+  "passwordChanged": "Password changed. Other devices have been signed out.",
+  "currentPassword": "Current password",
+  "currentPasswordRequired": "Enter your current password",
+  "newPassword": "New password",
+  "newPasswordRule": "Use at least 8 characters",
+  "confirmPassword": "Confirm new password",
+  "passwordsDontMatch": "Passwords don't match",
+  "showPasswords": "Show passwords",
+  "addShop": "Add shop",
+  "noShopsTitle": "No shops yet",
+  "noShopsBody": "Add your shop and the Apna Dukaan team will review it, usually within a day.",
+  "addYourShop": "Add your shop",
+  "shopsGreeting": "Hi {name}, choose a shop to manage.",
+  "@shopsGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shopsGreetingNoName": "Hi, choose a shop to manage.",
+  "switchShop": "Switch shop",
+  "addNewShop": "Add a new shop",
+  "addAnotherShop": "Add another shop",
+  "statusPending": "Pending review",
+  "statusRejected": "Changes needed",
+  "statusHidden": "Hidden",
+  "statusLive": "Live",
+  "snackOpen": "Customers now see your shop as open.",
+  "snackClosed": "Customers now see your shop as closed.",
+  "snackUsualHours": "Customers now see your usual hours.",
+  "shopDetails": "Shop details",
+  "category": "Category",
+  "address": "Address",
+  "about": "About",
+  "aboutPlaceholder": "Tell customers what you sell",
+  "contact": "Contact",
+  "phone": "Phone",
+  "whatsapp": "WhatsApp",
+  "addPhone": "Add a phone number",
+  "addWhatsappNumber": "Add a WhatsApp number",
+  "openingHours": "Opening hours",
+  "hoursNoteOnly": "{note}\nSet day-by-day hours so customers see when you are open.",
+  "@hoursNoteOnly": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursNotSet": "Not set. Add your hours so customers know when you are open.",
+  "photos": "Photos",
+  "photosEmptyHint": "Shops with photos get many more visits. Add your shop front and products.",
+  "mapLocation": "Map location",
+  "locationSet": "Customers can get directions to your shop.",
+  "locationNotSet": "Not set yet. Customers use it to find you and get directions.",
+  "viewOnSite": "View on Apna Dukaan",
+  "addCoverPhoto": "Add a cover photo",
+  "verifiedTooltip": "Verified by Apna Dukaan",
+  "bannerPending": "We're reviewing your shop. It will appear on Apna Dukaan once approved. You can keep editing meanwhile.",
+  "bannerRejected": "Changes needed: {reason}. Update your shop and it will be sent for review again.",
+  "@bannerRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectedReasonFallback": "please review your shop details",
+  "editDetails": "Edit details",
+  "bannerHidden": "This shop is hidden from customers. Contact the Apna Dukaan team to make it visible again.",
+  "bannerLive": "Your shop is live. Customers nearby can find it on Apna Dukaan.",
+  "checklistTitle": "Complete your shop profile",
+  "checklistSubtitle": "Complete shops get more customers.",
+  "checklistPhotos": "Add at least 3 photos",
+  "checklistLocation": "Pin your shop on the map",
+  "checklistDescription": "Describe what you sell",
+  "checklistWhatsapp": "Add WhatsApp",
+  "addOpeningHours": "Add opening hours",
+  "editOpeningHours": "Edit opening hours",
+  "openNowTitleAsk": "Are you open right now?",
+  "openNowTitleOpen": "Your shop is open",
+  "openNowTitleClosed": "Your shop is closed",
+  "openNowHintAsk": "Tap to tell customers. It resets at midnight.",
+  "openNowHintSet": "Until midnight. Tap the other button if that changes.",
+  "open": "Open",
+  "closed": "Closed",
+  "customersSee": "Customers see: ",
+  "customersSeeNothing": "Customers see no status yet. Add your opening hours so they know when you’re usually open.",
+  "useUsualHours": "Use my usual hours",
+  "statusOpenNow": "Open now",
+  "statusClosedNow": "Closed now",
+  "statusLikelyOpen": "Likely open",
+  "statusLikelyClosed": "Likely closed",
+  "nextClosesAt": "Closes at {time}",
+  "@nextClosesAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextOpenTillMidnight": "Open till midnight",
+  "nextOpensAt": "Opens at {time}",
+  "@nextOpensAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextOpensTomorrowAt": "Opens tomorrow at {time}",
+  "@nextOpensTomorrowAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextOpensTomorrow": "Opens tomorrow",
+  "nextOpensDayAt": "Opens {day} at {time}",
+  "@nextOpensDayAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextOpensDay": "Opens {day}",
+  "@nextOpensDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "clockTime": "{time} {period, select, lateNight{AM} morning{AM} other{PM}}",
+  "@clockTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "midnight": "midnight",
+  "open24Hours": "Open 24 hours",
+  "dayMonday": "Monday",
+  "dayTuesday": "Tuesday",
+  "dayWednesday": "Wednesday",
+  "dayThursday": "Thursday",
+  "dayFriday": "Friday",
+  "daySaturday": "Saturday",
+  "daySunday": "Sunday",
+  "dayMon": "Mon",
+  "dayTue": "Tue",
+  "dayWed": "Wed",
+  "dayThu": "Thu",
+  "dayFri": "Fri",
+  "daySat": "Sat",
+  "daySun": "Sun",
+  "hoursErrorCloseAfterOpen": "{day}: closing time must be after opening time.",
+  "@hoursErrorCloseAfterOpen": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursErrorSecondSlot": "{day}: the second time slot must start after the first one ends.",
+  "@hoursErrorSecondSlot": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursSaved": "Opening hours saved.",
+  "hoursRemoved": "Weekly hours removed.",
+  "hoursDiscardBody": "Your opening hours haven't been saved.",
+  "removeWeeklyHours": "Remove weekly hours",
+  "saveHours": "Save hours",
+  "hoursBannerNew": "We've filled in common hours. Change them to match your shop, then save.",
+  "hoursBannerInfo": "Customers see \"Likely open\" or \"Likely closed\" from these hours, unless you tap Open or Closed on your shop page that day.",
+  "sameAsMonday": "Same as Monday every day",
+  "timingNoteLabel": "Timing note (optional)",
+  "timingNoteHint": "e.g. Lunch break 2–3 pm, closed on festivals",
+  "indiaTimeNote": "All times are India time.",
+  "opensAt": "Opens at",
+  "closesAt": "Closes at",
+  "timeRangeTo": "to",
+  "removeBreak": "Remove break",
+  "addBreak": "Add a break",
+  "addAShop": "Add a shop",
+  "shopSavedAddPhotos": "Shop saved. Now add some photos.",
+  "savedResubmitted": "Saved and sent for review again.",
+  "changesSaved": "Changes saved.",
+  "phoneInvalid": "Enter a valid mobile number",
+  "nextAddPhotos": "Next: add photos",
+  "saveChanges": "Save changes",
+  "newShopReviewNote": "New shops are checked by the Apna Dukaan team before customers can see them.",
+  "changesNeededReason": "Changes needed: {reason}",
+  "@changesNeededReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionBasics": "Basics",
+  "shopName": "Shop name",
+  "shopNameRequired": "Enter the shop name",
+  "chooseCategory": "Choose a category",
+  "shopAddress": "Shop address",
+  "shopAddressHint": "Shop no., building, street, landmark",
+  "addressRequired": "Enter the address",
+  "locality": "Locality",
+  "chooseLocality": "Choose a locality",
+  "sectionAbout": "About your shop",
+  "description": "Description",
+  "descriptionHint": "What do you sell? Any specialities, home delivery, brands…",
+  "phoneOptional": "Phone (optional)",
+  "whatsappOptional": "WhatsApp (optional)",
+  "stepOf": "STEP {current} OF {total}",
+  "@stepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stepDetails": "Details",
+  "stepLocation": "Location",
+  "allSet": "All set!",
+  "sentForReview": "Sent for review",
+  "submittedLive": "Your shop is live on Apna Dukaan.",
+  "submittedPending": "The Apna Dukaan team will check your shop and make it visible to customers. You can keep improving it while you wait.",
+  "photosAddLater": "Add later for more visits",
+  "photosAdded": "{count} added",
+  "@photosAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pinned": "Pinned",
+  "locationAddLater": "Add later so customers can find you",
+  "goToMyShop": "Go to my shop",
+  "addPhotos": "Add photos",
+  "photoLimit": "You can add up to {max} photos. Delete one to add another.",
+  "@photoLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "photoAccessDenied": "Allow photo access in your phone settings to add photos.",
+  "photoOpenFailed": "Couldn't open your photos.",
+  "photosPartlyAdded": "Only {added} added: the limit is {max} photos.",
+  "@photosPartlyAdded": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "photoBadType": "{name} isn't a JPEG, PNG or WebP image.",
+  "@photoBadType": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "photoTooLarge": "{name} is too large even after resizing.",
+  "@photoTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "takePhoto": "Take a photo",
+  "chooseFromGallery": "Choose from gallery",
+  "selectSeveral": "Select several at once",
+  "coverUpdated": "Cover photo updated.",
+  "deletePhotoTitle": "Delete this photo?",
+  "deletePhotoBody": "It will be removed from your shop page.",
+  "photoDeleted": "Photo deleted.",
+  "view": "View",
+  "makeCover": "Make cover photo",
+  "makeCoverHint": "Shown first on your shop page",
+  "skipForNow": "Skip for now",
+  "nextMapLocation": "Next: map location",
+  "photosIntroEmpty": "Add your shop front, the inside and your best products. Shops with photos get many more visits.",
+  "photosIntro": "The first photo is your cover. Long-press and drag to reorder, or tap a photo for options.",
+  "photosCount": "{count} of {max} photos",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "choosePhotosComputer": "Choose images from your computer",
+  "takeOrChoose": "Take a photo or choose from your gallery",
+  "cover": "Cover",
+  "retry": "Retry",
+  "remove": "Remove",
+  "add": "Add",
+  "pinYourShop": "Pin your shop",
+  "locationSaved": "Location saved.",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "useMyLocation": "Use my location",
+  "moveMapHint": "Move the map so the pin is on your shop",
+  "whereIsShop": "Where is your shop?",
+  "whereIsShopHint": "Stand at your shop and use your location, or zoom in and drag the map.",
+  "findingYou": "Finding you…",
+  "useCurrentLocation": "Use my current location",
+  "saveAndFinish": "Save and finish",
+  "saveLocation": "Save location",
+  "locOff": "Location is turned off. Turn it on to find your shop.",
+  "locDenied": "Location permission was not given. You can still move the map by hand.",
+  "locBlockedWeb": "Location is blocked for this site. Allow it in the browser’s site settings.",
+  "locBlocked": "Location permission is blocked. Allow it in the app settings.",
+  "locFailed": "Couldn't get your location. Try again outdoors, or move the map by hand."
+}

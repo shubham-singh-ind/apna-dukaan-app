@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:apna_dukaan_app/app/app.dart';
 import 'package:apna_dukaan_app/core/location/location_service.dart';
 import 'package:apna_dukaan_app/core/providers.dart';
+import 'package:apna_dukaan_app/core/settings/language.dart';
 import 'package:apna_dukaan_app/core/storage/token_storage.dart';
 import 'package:apna_dukaan_app/features/auth/data/auth_repository.dart';
 import 'package:apna_dukaan_app/features/shops/data/shops_repository.dart';
@@ -51,6 +52,7 @@ Future<void> pumpApp(
   String? savedToken,
   List<String> pickedPhotos = const ['front.png'],
   LatLng here = const LatLng(12.9716, 77.5946),
+  LanguageStore? languages,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -62,6 +64,7 @@ Future<void> pumpApp(
     mapTileUrlProvider.overrideWithValue(null), // no network in tests
     locationServiceProvider.overrideWithValue(FakeLocationService(here)),
     imagePickerProvider.overrideWithValue(FakeImagePicker(pickedPhotos)),
+    languageStoreProvider.overrideWithValue(languages ?? MemoryLanguageStore()),
   ];
   await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: overrides, child: const ApnaDukaanApp()));
   await tester.pumpAndSettle();

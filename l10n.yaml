@@ -1,0 +1,6 @@
+# English is the template; every key must also be in app_hi.arb.
+# `flutter pub get` (or `flutter gen-l10n`) regenerates lib/l10n/app_localizations*.dart.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+nullable-getter: false

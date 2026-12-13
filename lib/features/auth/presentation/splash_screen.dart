@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../application/session_controller.dart';
@@ -24,9 +25,12 @@ class SplashScreen extends ConsumerWidget {
               children: [
                 const AppLogo(size: 84, onDark: true),
                 const SizedBox(height: 20),
-                Text('Apna Dukaan', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white)),
+                Text(
+                  context.l10n.appTitle,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white),
+                ),
                 const SizedBox(height: 6),
-                Text('Shop owner app', style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
+                Text(context.l10n.splashTagline, style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
                 const SizedBox(height: 40),
                 if (session.hasError && !session.isLoading)
                   Padding(

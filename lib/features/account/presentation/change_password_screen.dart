@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/data/auth_repository.dart';
@@ -21,7 +22,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _confirm = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
-  String? _error;
+  ApiException? _error;
 
   @override
   void dispose() {
@@ -40,11 +41,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       final token = await ref.read(authRepositoryProvider).changePassword(_current.text, _next.text);
       await ref.read(sessionProvider.notifier).replaceToken(token);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Password changed. Other devices have been signed out.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.passwordChanged)));
       context.pop();
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -52,6 +52,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     Widget field(TextEditingController c, String label, String? Function(String?) validator, {bool last = false}) =>
         TextFormField(
           controller: c,
@@ -64,28 +65,23 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Change password')),
+      appBar: AppBar(title: Text(l.changePassword)),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (_error != null) ...[MessageBanner(message: _error!), const SizedBox(height: 16)],
-            field(_current, 'Current password', (v) => (v == null || v.isEmpty) ? 'Enter your current password' : null),
+            if (_error != null) ...[MessageBanner(message: l.apiError(_error!)), const SizedBox(height: 16)],
+            field(_current, l.currentPassword, (v) => (v == null || v.isEmpty) ? l.currentPasswordRequired : null),
             const SizedBox(height: 14),
-            field(_next, 'New password', (v) => (v == null || v.length < 8) ? 'Use at least 8 characters' : null),
+            field(_next, l.newPassword, (v) => (v == null || v.length < 8) ? l.newPasswordRule : null),
             const SizedBox(height: 14),
-            field(
-              _confirm,
-              'Confirm new password',
-              (v) => v != _next.text ? "Passwords don't match" : null,
-              last: true,
-            ),
+            field(_confirm, l.confirmPassword, (v) => v != _next.text ? l.passwordsDontMatch : null, last: true),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: !_obscure,
               onChanged: (v) => setState(() => _obscure = !(v ?? false)),
-              title: const Text('Show passwords'),
+              title: Text(l.showPasswords),
               controlAffinity: ListTileControlAffinity.leading,
             ),
             const SizedBox(height: 8),
@@ -97,7 +93,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                     )
-                  : const Text('Change password'),
+                  : Text(l.changePassword),
             ),
           ],
         ),

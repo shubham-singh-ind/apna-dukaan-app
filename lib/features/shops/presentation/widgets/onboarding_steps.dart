@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Add-shop flow: 0 Details → 1 Photos → 2 Location → "sent for review".
-const onboardingStepLabels = ['Details', 'Photos', 'Location'];
+List<String> onboardingStepLabels(AppLocalizations l) => [l.stepDetails, l.photos, l.stepLocation];
 
 /// Step indicator shown at the top of each add-shop screen.
 class OnboardingSteps extends StatelessWidget {
@@ -13,17 +14,18 @@ class OnboardingSteps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labels = onboardingStepLabels(context.l10n);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'STEP ${current + 1} OF ${onboardingStepLabels.length}',
+          context.l10n.stepOf(current + 1, labels.length),
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.brand),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            for (var i = 0; i < onboardingStepLabels.length; i++) ...[
+            for (var i = 0; i < labels.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -46,7 +48,7 @@ class OnboardingSteps extends StatelessWidget {
                         ],
                         Flexible(
                           child: Text(
-                            onboardingStepLabels[i],
+                            labels[i],
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,

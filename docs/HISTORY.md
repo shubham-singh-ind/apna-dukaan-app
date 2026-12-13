@@ -2,6 +2,29 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-13 — App language: English or Hindi
+
+- **What:** the owner can switch the whole app between English (default) and Hindi at any time: a language
+  button on the login screen (so it can be chosen before signing in) and **Account → Language**. The choice is
+  saved on the device (`shared_preferences`) and loaded in `main()` before the first frame, so there's no flash
+  of English. Switching rebuilds the app at once.
+- **How:**
+  - gen-l10n with `lib/l10n/app_en.arb` (template) and `app_hi.arb`, about 250 strings; `l10n.yaml`.
+  - [l10n.dart](../lib/l10n/l10n.dart): `context.l10n` and `AppText` for text built from data (times, days,
+    weekly hours, open status, errors).
+  - [language.dart](../lib/core/settings/language.dart): `AppLanguage`, `LanguageStore`, `languageProvider`;
+    [language_sheet.dart](../lib/features/settings/presentation/language_sheet.dart).
+  - Domain code returns codes instead of English: `WeeklyHours.validate()` → `HoursProblem`,
+    `LocationFailure.problem`, `ApiException.kind`/`fromServer`. `WeeklyHours.formatTime/formatDay/dayNames`
+    were removed (use `AppText`).
+  - Open status text is built from the new `openStatus.next` field (backend, same date); with an older server
+    the app falls back to the server's English `detail`.
+  - Known server error messages are translated (`AppText.serverText`); unknown ones are shown as sent.
+  - Material's own text (dialog buttons, time picker) comes from `material_ui`'s delegates.
+- **Also:** the "remove break" button now sits in a fixed 48 px slot, so both time rows line up.
+- **Tests:** `test/language_test.dart` (pick Hindi on login → Hindi validation, server error, shop home; saved
+  language used at start; switch back from Account); unit tests for Hindi times, status lines and errors.
+
 ## 2026-12-13 — Open / closed today and weekly opening hours
 
 - **Why:** customers on the website now see whether a shop is open (backend HISTORY, same date). Owners need an

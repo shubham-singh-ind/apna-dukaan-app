@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/shops_controller.dart';
@@ -34,7 +35,7 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
     try {
       await ref.read(myShopsProvider.notifier).refresh();
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.apiError(e))));
     }
   }
 
@@ -43,13 +44,14 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
     final shops = ref.watch(myShopsProvider);
     final owner = ref.watch(currentOwnerProvider);
     shops.whenData(_maybeOpenOnlyShop);
+    final l = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My shops'),
+        title: Text(l.myShops),
         actions: [
           IconButton(
-            tooltip: 'Account',
+            tooltip: l.account,
             onPressed: () => context.push('/account'),
             icon: CircleAvatar(radius: 16, child: Text(owner?.initials ?? '?', style: const TextStyle(fontSize: 12))),
           ),
@@ -60,18 +62,18 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/shops/new'),
               icon: const Icon(Icons.add_business_rounded),
-              label: const Text('Add shop'),
+              label: Text(l.addShop),
             )
           : null,
       body: switch (shops) {
         AsyncValue(:final value?) when value.isEmpty => EmptyState(
           icon: Icons.storefront_outlined,
-          title: 'No shops yet',
-          message: 'Add your shop and the Apna Dukaan team will review it, usually within a day.',
+          title: l.noShopsTitle,
+          message: l.noShopsBody,
           action: FilledButton.icon(
             onPressed: () => context.push('/shops/new'),
             icon: const Icon(Icons.add_business_rounded),
-            label: const Text('Add your shop'),
+            label: Text(l.addYourShop),
           ),
         ),
         AsyncValue(:final value?) => RefreshIndicator(
@@ -82,8 +84,9 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, i) {
               if (i == 0) {
+                final first = owner?.name.trim().split(' ').first ?? '';
                 return Text(
-                  'Hi ${owner?.name.split(' ').first ?? 'there'}, choose a shop to manage.',
+                  first.isEmpty ? l.shopsGreetingNoName : l.shopsGreeting(first),
                   style: Theme.of(context).textTheme.bodyMedium,
                 );
               }

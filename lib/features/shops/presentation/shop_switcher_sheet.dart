@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../l10n/l10n.dart';
 import '../application/shops_controller.dart';
 import 'widgets/shop_tile.dart';
 
@@ -33,7 +34,7 @@ class _ShopSwitcher extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Text('Switch shop', style: Theme.of(context).textTheme.titleLarge),
+              child: Text(context.l10n.switchShop, style: Theme.of(context).textTheme.titleLarge),
             ),
             Flexible(
               child: ListView.separated(
@@ -66,7 +67,7 @@ class _ShopSwitcher extends ConsumerWidget {
                   parentContext.push('/shops/new');
                 },
                 icon: const Icon(Icons.add_business_rounded),
-                label: const Text('Add a new shop'),
+                label: Text(context.l10n.addNewShop),
               ),
             ),
           ],

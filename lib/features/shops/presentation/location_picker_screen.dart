@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../application/shops_controller.dart';
 import '../domain/shop.dart';
@@ -33,22 +34,19 @@ class LocationPickerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shop = ref.watch(shopByIdProvider(shopId));
+    final l = context.l10n;
     return switch (shop) {
       AsyncValue(:final value?) => _Picker(shop: value, onboarding: onboarding),
       AsyncValue(hasValue: true) => Scaffold(
-        appBar: AppBar(title: const Text('Map location')),
-        body: const EmptyState(
-          icon: Icons.search_off_rounded,
-          title: 'Shop not found',
-          message: "This shop isn't in your account.",
-        ),
+        appBar: AppBar(title: Text(l.mapLocation)),
+        body: EmptyState(icon: Icons.search_off_rounded, title: l.shopNotFound, message: l.shopNotInAccount),
       ),
       AsyncValue(:final error?) => Scaffold(
-        appBar: AppBar(title: const Text('Map location')),
+        appBar: AppBar(title: Text(l.mapLocation)),
         body: ErrorView(error: error, onRetry: () => ref.invalidate(myShopsProvider)),
       ),
       _ => Scaffold(
-        appBar: AppBar(title: const Text('Map location')),
+        appBar: AppBar(title: Text(l.mapLocation)),
         body: const SizedBox.shrink(),
       ),
     };
@@ -99,10 +97,10 @@ class _PickerState extends ConsumerState<_Picker> {
     } on LocationFailure catch (e) {
       if (!mounted) return;
       _toast(
-        e.message,
+        context.l10n.locationError(e),
         action: e.fix == LocationFix.none
             ? null
-            : SnackBarAction(label: 'Settings', onPressed: () => service.openSettings(e.fix)),
+            : SnackBarAction(label: context.l10n.settings, onPressed: () => service.openSettings(e.fix)),
       );
     } finally {
       if (mounted) setState(() => _locating = false);
@@ -124,13 +122,13 @@ class _PickerState extends ConsumerState<_Picker> {
       if (widget.onboarding) {
         context.go('/shop/${widget.shop.id}/submitted');
       } else {
-        _toast('Location saved.');
+        _toast(context.l10n.locationSaved);
         context.pop();
       }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      _toast(e.message);
+      _toast(context.l10n.apiError(e));
     }
   }
 
@@ -141,20 +139,21 @@ class _PickerState extends ConsumerState<_Picker> {
     final tiles = ref.watch(mapTileUrlProvider);
     final hasPin = _initial != null || _touched;
     final canSave = widget.onboarding ? _touched || _initial != null : _touched;
+    final l = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.onboarding ? 'Pin your shop' : 'Map location')),
+      appBar: AppBar(title: Text(widget.onboarding ? l.pinYourShop : l.mapLocation)),
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _MapButton(icon: Icons.add_rounded, tooltip: 'Zoom in', onPressed: () => _zoom(1)),
+          _MapButton(icon: Icons.add_rounded, heroTag: 'zoom-in', tooltip: l.zoomIn, onPressed: () => _zoom(1)),
           const SizedBox(height: 8),
-          _MapButton(icon: Icons.remove_rounded, tooltip: 'Zoom out', onPressed: () => _zoom(-1)),
+          _MapButton(icon: Icons.remove_rounded, heroTag: 'zoom-out', tooltip: l.zoomOut, onPressed: () => _zoom(-1)),
           const SizedBox(height: 12),
           FloatingActionButton(
             key: const Key('location-use-mine'),
             heroTag: 'my-location',
-            tooltip: 'Use my location',
+            tooltip: l.useMyLocation,
             onPressed: _locating ? null : _useMyLocation,
             child: _locating
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6))
@@ -244,15 +243,16 @@ class _CenterPin extends StatelessWidget {
 }
 
 class _MapButton extends StatelessWidget {
-  const _MapButton({required this.icon, required this.tooltip, required this.onPressed});
+  const _MapButton({required this.icon, required this.heroTag, required this.tooltip, required this.onPressed});
 
   final IconData icon;
+  final String heroTag;
   final String tooltip;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) => FloatingActionButton.small(
-    heroTag: tooltip,
+    heroTag: heroTag,
     tooltip: tooltip,
     backgroundColor: Colors.white,
     foregroundColor: AppColors.textPrimary,
@@ -285,6 +285,7 @@ class _BottomPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -308,10 +309,7 @@ class _BottomPanel extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        hasPin ? 'Move the map so the pin is on your shop' : 'Where is your shop?',
-                        style: theme.textTheme.titleSmall,
-                      ),
+                      Text(hasPin ? l.moveMapHint : l.whereIsShop, style: theme.textTheme.titleSmall),
                       const SizedBox(height: 2),
                       if (hasPin)
                         ValueListenableBuilder(
@@ -323,10 +321,7 @@ class _BottomPanel extends StatelessWidget {
                           ),
                         )
                       else
-                        Text(
-                          "Stand at your shop and use your location, or zoom in and drag the map.",
-                          style: theme.textTheme.bodySmall,
-                        ),
+                        Text(l.whereIsShopHint, style: theme.textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -337,7 +332,7 @@ class _BottomPanel extends StatelessWidget {
               FilledButton.icon(
                 onPressed: locating ? null : onUseMyLocation,
                 icon: const Icon(Icons.my_location_rounded),
-                label: Text(locating ? 'Finding you…' : 'Use my current location'),
+                label: Text(locating ? l.findingYou : l.useCurrentLocation),
               ),
             if (hasPin || onboarding)
               Padding(
@@ -345,7 +340,7 @@ class _BottomPanel extends StatelessWidget {
                 child: Row(
                   children: [
                     if (onboarding) ...[
-                      TextButton(onPressed: saving ? null : onSkip, child: const Text('Skip')),
+                      TextButton(onPressed: saving ? null : onSkip, child: Text(l.skip)),
                       const SizedBox(width: 8),
                     ],
                     if (hasPin)
@@ -359,7 +354,7 @@ class _BottomPanel extends StatelessWidget {
                                   height: 22,
                                   child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                                 )
-                              : Text(onboarding ? 'Save and finish' : 'Save location'),
+                              : Text(onboarding ? l.saveAndFinish : l.saveLocation),
                         ),
                       ),
                   ],

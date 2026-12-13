@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/settings/language.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/feedback_views.dart';
+import '../../settings/presentation/language_sheet.dart';
 import '../application/session_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -22,7 +25,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordFocus = FocusNode();
   bool _obscure = true;
   bool _busy = false;
-  String? _error;
+  ApiException? _error;
 
   @override
   void dispose() {
@@ -41,7 +44,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(sessionProvider.notifier).signIn(_username.text, _password.text);
       // The router takes over from here.
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -52,6 +55,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final session = ref.watch(sessionProvider).value;
     final expired = session is SignedOut && session.expired;
     final theme = Theme.of(context);
+    final l = context.l10n;
+    final language = ref.watch(languageProvider);
 
     final header = Container(
       decoration: const BoxDecoration(
@@ -62,12 +67,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppLogo(size: 56, onDark: true),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppLogo(size: 56, onDark: true),
+              const Spacer(),
+              // Language can be picked before signing in.
+              TextButton.icon(
+                key: const Key('login-language'),
+                onPressed: () => showLanguageSheet(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.15),
+                  shape: const StadiumBorder(),
+                ),
+                icon: const Icon(Icons.translate_rounded, size: 18),
+                label: Text(language.nativeName),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
-          Text('Welcome back', style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white)),
+          Text(l.loginTitle, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white)),
           const SizedBox(height: 6),
           Text(
-            'Sign in to manage your shop on Apna Dukaan.',
+            l.loginSubtitle,
             style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
           ),
         ],
@@ -81,10 +104,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (expired && _error == null) ...[
-              const MessageBanner(tone: BannerTone.info, message: 'You were signed out. Please sign in again.'),
+              MessageBanner(tone: BannerTone.info, message: l.loginExpired),
               const SizedBox(height: 16),
             ],
-            if (_error != null) ...[MessageBanner(message: _error!), const SizedBox(height: 16)],
+            if (_error != null) ...[MessageBanner(message: l.apiError(_error!)), const SizedBox(height: 16)],
             TextFormField(
               key: const Key('login-username'),
               controller: _username,
@@ -94,8 +117,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               enableSuggestions: false,
               textInputAction: TextInputAction.next,
               onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-              decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline_rounded)),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your username' : null,
+              decoration: InputDecoration(labelText: l.username, prefixIcon: const Icon(Icons.person_outline_rounded)),
+              validator: (v) => (v == null || v.trim().isEmpty) ? l.usernameRequired : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -108,15 +131,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Password',
+                labelText: l.password,
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  tooltip: _obscure ? l.showPassword : l.hidePassword,
                   icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                   onPressed: () => setState(() => _obscure = !_obscure),
                 ),
               ),
-              validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
+              validator: (v) => (v == null || v.isEmpty) ? l.passwordRequired : null,
             ),
             const SizedBox(height: 22),
             FilledButton(
@@ -128,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                     )
-                  : const Text('Sign in'),
+                  : Text(l.signIn),
             ),
           ],
         ),
@@ -173,11 +196,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(32, 0, 32, 32),
-                child: Text(
-                  "Forgot your password or don't have an account?\nContact the Apna Dukaan team. We'll set it up for you.",
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
-                ),
+                child: Text(l.loginHelp, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
               ),
             ],
           ),

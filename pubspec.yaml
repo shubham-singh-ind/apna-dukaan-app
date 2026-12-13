@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -45,6 +47,8 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   geolocator: ^14.2.0
+  intl: ^0.20.3
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +68,8 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   uses-material-design: true
+  # App text in lib/l10n/*.arb → generated AppLocalizations (see l10n.yaml).
+  generate: true
 
   # Plus Jakarta Sans (OFL, assets/fonts/OFL.txt). Bundled so nothing is
   # downloaded at runtime.

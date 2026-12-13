@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../../shared/widgets/shop_image.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -35,22 +36,19 @@ class PhotosScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shop = ref.watch(shopByIdProvider(shopId));
+    final l = context.l10n;
     return switch (shop) {
       AsyncValue(:final value?) => _Photos(shop: value, onboarding: onboarding),
       AsyncValue(hasValue: true) => Scaffold(
-        appBar: AppBar(title: const Text('Photos')),
-        body: const EmptyState(
-          icon: Icons.search_off_rounded,
-          title: 'Shop not found',
-          message: "This shop isn't in your account.",
-        ),
+        appBar: AppBar(title: Text(l.photos)),
+        body: EmptyState(icon: Icons.search_off_rounded, title: l.shopNotFound, message: l.shopNotInAccount),
       ),
       AsyncValue(:final error?) => Scaffold(
-        appBar: AppBar(title: const Text('Photos')),
+        appBar: AppBar(title: Text(l.photos)),
         body: ErrorView(error: error, onRetry: () => ref.invalidate(myShopsProvider)),
       ),
       _ => Scaffold(
-        appBar: AppBar(title: const Text('Photos')),
+        appBar: AppBar(title: Text(l.photos)),
         body: GridView.count(
           padding: const EdgeInsets.all(16),
           crossAxisCount: 3,
@@ -71,7 +69,7 @@ class _Pending {
   final String filename;
   final String contentType;
   double progress = 0;
-  String? error;
+  ApiException? error;
 }
 
 class _Photos extends ConsumerStatefulWidget {
@@ -99,8 +97,9 @@ class _PhotosState extends ConsumerState<_Photos> {
   // --- Adding -----------------------------------------------------------------
 
   Future<void> _add() async {
+    final l = context.l10n;
     if (_remaining <= 0) {
-      _toast('You can add up to ${Shop.maxPhotos} photos. Delete one to add another.');
+      _toast(l.photoLimit(Shop.maxPhotos));
       return;
     }
     final source = kIsWeb ? ImageSource.gallery : await _chooseSource();
@@ -126,27 +125,23 @@ class _PhotosState extends ConsumerState<_Photos> {
         );
       }
     } on PlatformException catch (e) {
-      _toast(
-        e.code.contains('denied')
-            ? 'Allow photo access in your phone settings to add photos.'
-            : "Couldn't open your photos.",
-      );
+      _toast(e.code.contains('denied') ? l.photoAccessDenied : l.photoOpenFailed);
       return;
     }
     if (files.isEmpty || !mounted) return;
 
     final accepted = files.take(_remaining).toList();
-    if (accepted.length < files.length) _toast('Only ${accepted.length} added: the limit is ${Shop.maxPhotos} photos.');
+    if (accepted.length < files.length) _toast(l.photosPartlyAdded(accepted.length, Shop.maxPhotos));
 
     for (final f in accepted) {
       final bytes = await f.readAsBytes();
       final type = _contentType(f);
       if (type == null) {
-        _toast('${f.name} isn\'t a JPEG, PNG or WebP image.');
+        _toast(l.photoBadType(f.name));
         continue;
       }
       if (bytes.length > _maxBytes) {
-        _toast('${f.name} is too large even after resizing.');
+        _toast(l.photoTooLarge(f.name));
         continue;
       }
       final ext = type.split('/').last.replaceFirst('jpeg', 'jpg');
@@ -166,13 +161,13 @@ class _PhotosState extends ConsumerState<_Photos> {
         children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Take a photo'),
+            title: Text(context.l10n.takePhoto),
             onTap: () => Navigator.pop(context, ImageSource.camera),
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choose from gallery'),
-            subtitle: const Text('Select several at once'),
+            title: Text(context.l10n.chooseFromGallery),
+            subtitle: Text(context.l10n.selectSeveral),
             onTap: () => Navigator.pop(context, ImageSource.gallery),
           ),
           const SizedBox(height: 8),
@@ -212,7 +207,7 @@ class _PhotosState extends ConsumerState<_Photos> {
           );
           if (mounted) setState(() => _pending.remove(next));
         } on ApiException catch (e) {
-          if (mounted) setState(() => next.error = e.message);
+          if (mounted) setState(() => next.error = e);
         }
       }
     } finally {
@@ -236,27 +231,28 @@ class _PhotosState extends ConsumerState<_Photos> {
     try {
       await ref.read(myShopsProvider.notifier).reorderPhotos(shop.id, ids);
     } on ApiException catch (e) {
-      _toast(e.message);
+      if (mounted) _toast(context.l10n.apiError(e));
     }
   }
 
   Future<void> _makeCover(ShopPhoto photo) async {
     await _reorder([photo.id, ...shop.photos.map((p) => p.id).where((id) => id != photo.id)]);
-    if (mounted) _toast('Cover photo updated.');
+    if (mounted) _toast(context.l10n.coverUpdated);
   }
 
   Future<void> _delete(ShopPhoto photo) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this photo?'),
-        content: const Text('It will be removed from your shop page.'),
+        title: Text(l.deletePhotoTitle),
+        content: Text(l.deletePhotoBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Delete'),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -264,14 +260,15 @@ class _PhotosState extends ConsumerState<_Photos> {
     if (ok != true) return;
     try {
       await ref.read(myShopsProvider.notifier).deletePhoto(shop.id, photo.id);
-      if (mounted) _toast('Photo deleted.');
+      if (mounted) _toast(l.photoDeleted);
     } on ApiException catch (e) {
-      _toast(e.message);
+      if (mounted) _toast(l.apiError(e));
     }
   }
 
   void _openActions(int index) {
     final photo = shop.photos[index];
+    final l = context.l10n;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -281,7 +278,7 @@ class _PhotosState extends ConsumerState<_Photos> {
           children: [
             ListTile(
               leading: const Icon(Icons.fullscreen_rounded),
-              title: const Text('View'),
+              title: Text(l.view),
               onTap: () {
                 Navigator.pop(sheet);
                 _view(index);
@@ -290,8 +287,8 @@ class _PhotosState extends ConsumerState<_Photos> {
             if (index != 0)
               ListTile(
                 leading: const Icon(Icons.star_outline_rounded),
-                title: const Text('Make cover photo'),
-                subtitle: const Text('Shown first on your shop page'),
+                title: Text(l.makeCover),
+                subtitle: Text(l.makeCoverHint),
                 onTap: () {
                   Navigator.pop(sheet);
                   _makeCover(photo);
@@ -299,7 +296,7 @@ class _PhotosState extends ConsumerState<_Photos> {
               ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-              title: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+              title: Text(l.delete, style: const TextStyle(color: AppColors.danger)),
               onTap: () {
                 Navigator.pop(sheet);
                 _delete(photo);
@@ -329,6 +326,7 @@ class _PhotosState extends ConsumerState<_Photos> {
     final photos = shop.photos;
     final busy = _pending.any((p) => p.error == null);
     final total = photos.length + _pending.length;
+    final l = context.l10n;
 
     final grid = SliverGrid(
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -367,15 +365,15 @@ class _PhotosState extends ConsumerState<_Photos> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.onboarding ? 'Add photos' : 'Photos'),
+        title: Text(widget.onboarding ? l.addPhotos : l.photos),
         actions: [
           if (!widget.onboarding && _remaining > 0)
-            IconButton(tooltip: 'Add photos', onPressed: _add, icon: const Icon(Icons.add_a_photo_outlined)),
+            IconButton(tooltip: l.addPhotos, onPressed: _add, icon: const Icon(Icons.add_a_photo_outlined)),
         ],
       ),
       bottomNavigationBar: widget.onboarding
           ? OnboardingBar(
-              primaryLabel: photos.isEmpty ? 'Skip for now' : 'Next: map location',
+              primaryLabel: photos.isEmpty ? l.skipForNow : l.nextMapLocation,
               primaryKey: const Key('photos-next'),
               outlinedPrimary: photos.isEmpty,
               onPrimary: busy ? null : _next,
@@ -389,14 +387,12 @@ class _PhotosState extends ConsumerState<_Photos> {
               children: [
                 if (widget.onboarding) ...[const OnboardingSteps(current: 1), const SizedBox(height: 16)],
                 Text(
-                  photos.isEmpty && _pending.isEmpty
-                      ? 'Add your shop front, the inside and your best products. Shops with photos get many more visits.'
-                      : 'The first photo is your cover. Long-press and drag to reorder, or tap a photo for options.',
+                  photos.isEmpty && _pending.isEmpty ? l.photosIntroEmpty : l.photosIntro,
                   style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$total of ${Shop.maxPhotos} photos',
+                  l.photosCount(total, Shop.maxPhotos),
                   style: theme.textTheme.labelMedium?.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
@@ -440,10 +436,10 @@ class _EmptyPhotos extends StatelessWidget {
                 child: const Icon(Icons.add_a_photo_outlined, size: 32, color: AppColors.brand),
               ),
               const SizedBox(height: 14),
-              Text('Add photos', style: Theme.of(context).textTheme.titleMedium),
+              Text(context.l10n.addPhotos, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
-                kIsWeb ? 'Choose images from your computer' : 'Take a photo or choose from your gallery',
+                kIsWeb ? context.l10n.choosePhotosComputer : context.l10n.takeOrChoose,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -540,14 +536,14 @@ class _PhotoTile extends StatelessWidget {
                 color: Colors.black.withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.star_rounded, size: 12, color: AppColors.accent),
-                  SizedBox(width: 3),
+                  const Icon(Icons.star_rounded, size: 12, color: AppColors.accent),
+                  const SizedBox(width: 3),
                   Text(
-                    'Cover',
-                    style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                    context.l10n.cover,
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -586,7 +582,7 @@ class _PendingTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    pending.error!,
+                    context.l10n.apiError(pending.error!),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -596,12 +592,12 @@ class _PendingTile extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton(
-                        tooltip: 'Retry',
+                        tooltip: context.l10n.retry,
                         onPressed: onRetry,
                         icon: const Icon(Icons.refresh_rounded, color: Colors.white),
                       ),
                       IconButton(
-                        tooltip: 'Remove',
+                        tooltip: context.l10n.remove,
                         onPressed: onRemove,
                         icon: const Icon(Icons.close_rounded, color: Colors.white),
                       ),
@@ -642,14 +638,14 @@ class _AddTile extends StatelessWidget {
         key: const Key('photos-add-tile'),
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded, color: AppColors.brand, size: 30),
-            SizedBox(height: 4),
+            const Icon(Icons.add_rounded, color: AppColors.brand, size: 30),
+            const SizedBox(height: 4),
             Text(
-              'Add',
-              style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w700),
+              context.l10n.add,
+              style: const TextStyle(color: AppColors.brand, fontWeight: FontWeight.w700),
             ),
           ],
         ),

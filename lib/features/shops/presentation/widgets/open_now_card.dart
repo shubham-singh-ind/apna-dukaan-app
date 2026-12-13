@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/shop.dart';
 
 /// "Are you open right now?": two big Open / Closed buttons on the shop home.
@@ -47,13 +48,14 @@ class _OpenNowCardState extends State<OpenNowCard> {
     final shop = widget.shop;
     final selected = _busy ? _pending : shop.openNow;
     final status = shop.openStatus;
+    final l = context.l10n;
 
     final title = switch (selected) {
-      true => 'Your shop is open',
-      false => 'Your shop is closed',
-      null => 'Are you open right now?',
+      true => l.openNowTitleOpen,
+      false => l.openNowTitleClosed,
+      null => l.openNowTitleAsk,
     };
-    final customersSee = status == null ? null : '${status.label}${status.detail != null ? ' · ${status.detail}' : ''}';
+    final customersSee = status == null ? null : l.statusLine(status);
 
     return Card(
       child: Padding(
@@ -63,19 +65,14 @@ class _OpenNowCardState extends State<OpenNowCard> {
           children: [
             Text(title, style: theme.textTheme.titleMedium),
             const SizedBox(height: 2),
-            Text(
-              selected == null
-                  ? 'Tap to tell customers. It resets at midnight.'
-                  : 'Until midnight. Tap the other button if that changes.',
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(selected == null ? l.openNowHintAsk : l.openNowHintSet, style: theme.textTheme.bodySmall),
             const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: _StateButton(
                     key: const Key('open-now-open'),
-                    label: 'Open',
+                    label: l.open,
                     icon: Icons.storefront_rounded,
                     color: AppColors.success,
                     selected: selected == true,
@@ -87,7 +84,7 @@ class _OpenNowCardState extends State<OpenNowCard> {
                 Expanded(
                   child: _StateButton(
                     key: const Key('open-now-closed'),
-                    label: 'Closed',
+                    label: l.closed,
                     icon: Icons.door_front_door_outlined,
                     color: AppColors.danger,
                     selected: selected == false,
@@ -110,7 +107,7 @@ class _OpenNowCardState extends State<OpenNowCard> {
                     child: customersSee != null
                         ? Text.rich(
                             TextSpan(
-                              text: 'Customers see: ',
+                              text: l.customersSee,
                               children: [
                                 TextSpan(
                                   text: customersSee,
@@ -121,10 +118,7 @@ class _OpenNowCardState extends State<OpenNowCard> {
                             key: const Key('open-now-customers-see'),
                             style: theme.textTheme.bodySmall,
                           )
-                        : Text(
-                            'Customers see no status yet. Add your opening hours so they know when you’re usually open.',
-                            style: theme.textTheme.bodySmall,
-                          ),
+                        : Text(l.customersSeeNothing, style: theme.textTheme.bodySmall),
                   ),
                 ],
               ),
@@ -133,10 +127,10 @@ class _OpenNowCardState extends State<OpenNowCard> {
               spacing: 4,
               children: [
                 if (shop.openNow != null && !_busy)
-                  TextButton(onPressed: () => _set(null), child: const Text('Use my usual hours')),
+                  TextButton(onPressed: () => _set(null), child: Text(l.useUsualHours)),
                 TextButton(
                   onPressed: widget.onEditHours,
-                  child: Text(shop.weeklyHours == null ? 'Add opening hours' : 'Edit opening hours'),
+                  child: Text(shop.weeklyHours == null ? l.addOpeningHours : l.editOpeningHours),
                 ),
               ],
             ),

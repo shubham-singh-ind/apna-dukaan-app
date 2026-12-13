@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../application/shops_controller.dart';
 import '../domain/shop.dart';
@@ -20,22 +21,19 @@ class OpeningHoursScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shop = ref.watch(shopByIdProvider(shopId));
+    final l = context.l10n;
     return switch (shop) {
       AsyncValue(:final value?) => _HoursEditor(shop: value),
       AsyncValue(hasValue: true) => Scaffold(
-        appBar: AppBar(title: const Text('Opening hours')),
-        body: const EmptyState(
-          icon: Icons.search_off_rounded,
-          title: 'Shop not found',
-          message: "This shop isn't in your account.",
-        ),
+        appBar: AppBar(title: Text(l.openingHours)),
+        body: EmptyState(icon: Icons.search_off_rounded, title: l.shopNotFound, message: l.shopNotInAccount),
       ),
       AsyncValue(:final error?) => Scaffold(
-        appBar: AppBar(title: const Text('Opening hours')),
+        appBar: AppBar(title: Text(l.openingHours)),
         body: ErrorView(error: error, onRetry: () => ref.invalidate(myShopsProvider)),
       ),
       _ => Scaffold(
-        appBar: AppBar(title: const Text('Opening hours')),
+        appBar: AppBar(title: Text(l.openingHours)),
         body: const SizedBox.shrink(),
       ),
     };
@@ -55,7 +53,15 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
   late WeeklyHours _hours = widget.shop.weeklyHours ?? WeeklyHours.starter;
   late final _note = TextEditingController(text: widget.shop.hours)..addListener(() => setState(() {}));
   bool _saving = false;
-  String? _error;
+
+  /// An ApiException or an HoursProblem; shown with [_errorText].
+  Object? _error;
+
+  String _errorText(AppLocalizations l) => switch (_error) {
+    final ApiException e => l.apiError(e),
+    final HoursProblem p => l.hoursProblem(p),
+    _ => l.errorGeneric,
+  };
 
   bool get _dirty =>
       _isNew || _hours != widget.shop.weeklyHours || _note.text.trim() != (widget.shop.hours ?? '').trim();
@@ -78,7 +84,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
-      helpText: isClose ? 'Closes at' : 'Opens at',
+      helpText: isClose ? context.l10n.closesAt : context.l10n.opensAt,
     );
     if (picked == null) return;
     var t = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
@@ -102,14 +108,14 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
       await ref.read(myShopsProvider.notifier).setHours(widget.shop.id, remove ? null : _hours, _note.text);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(remove ? 'Weekly hours removed.' : 'Opening hours saved.')));
+      final l = context.l10n;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(remove ? l.hoursRemoved : l.hoursSaved)));
       context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = e.message;
+        _error = e;
       });
     }
   }
@@ -118,14 +124,14 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
       await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text("Your opening hours haven't been saved."),
+          title: Text(context.l10n.discardChangesTitle),
+          content: Text(context.l10n.hoursDiscardBody),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.keepEditing)),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('Discard'),
+              child: Text(context.l10n.discard),
             ),
           ],
         ),
@@ -136,6 +142,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dirty = _dirty;
+    final l = context.l10n;
     return PopScope(
       canPop: !dirty || _saving,
       onPopInvokedWithResult: (didPop, _) async {
@@ -143,18 +150,18 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Opening hours'),
+          title: Text(l.openingHours),
           actions: [
             if (!_isNew)
               PopupMenuButton<String>(
                 onSelected: (_) => _save(remove: true),
-                itemBuilder: (_) => const [PopupMenuItem(value: 'remove', child: Text('Remove weekly hours'))],
+                itemBuilder: (_) => [PopupMenuItem(value: 'remove', child: Text(l.removeWeeklyHours))],
               ),
           ],
         ),
         bottomNavigationBar: OnboardingBar(
           primaryKey: const Key('hours-save'),
-          primaryLabel: 'Save hours',
+          primaryLabel: l.saveHours,
           busy: _saving,
           onPrimary: dirty ? _save : null,
         ),
@@ -164,12 +171,9 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
             MessageBanner(
               tone: BannerTone.info,
               icon: Icons.storefront_outlined,
-              message: _isNew
-                  ? "We've filled in common hours. Change them to match your shop, then save."
-                  : 'Customers see "Likely open" or "Likely closed" from these hours, unless you tap Open or Closed '
-                        'on your shop page that day.',
+              message: _isNew ? l.hoursBannerNew : l.hoursBannerInfo,
             ),
-            if (_error != null) ...[const SizedBox(height: 12), MessageBanner(message: _error!)],
+            if (_error != null) ...[const SizedBox(height: 12), MessageBanner(message: _errorText(l))],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -177,12 +181,12 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
               children: [
                 ActionChip(
                   avatar: const Icon(Icons.copy_all_rounded, size: 18),
-                  label: const Text('Same as Monday every day'),
+                  label: Text(l.sameAsMonday),
                   onPressed: () => _set(WeeklyHours({for (final d in WeeklyHours.dayKeys) d: _hours['mon']})),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.all_inclusive_rounded, size: 18),
-                  label: const Text('Open 24 hours'),
+                  label: Text(l.open24Hours),
                   onPressed: () => _set(
                     WeeklyHours({
                       for (final d in WeeklyHours.dayKeys) d: const [(open: '00:00', close: '24:00')],
@@ -198,16 +202,13 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
               controller: _note,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Timing note (optional)',
-                hintText: 'e.g. Lunch break 2–3 pm, closed on festivals',
-                prefixIcon: Icon(Icons.notes_rounded),
+              decoration: InputDecoration(
+                labelText: l.timingNoteLabel,
+                hintText: l.timingNoteHint,
+                prefixIcon: const Icon(Icons.notes_rounded),
               ),
             ),
-            Text(
-              'All times are India time.',
-              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-            ),
+            Text(l.indiaTimeNote, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
           ],
         ),
       ),
@@ -218,6 +219,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
     final day = WeeklyHours.dayKeys[i];
     final slots = _hours[day];
     final open = slots.isNotEmpty;
+    final l = context.l10n;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
@@ -229,7 +231,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
               children: [
                 Expanded(
                   child: Text(
-                    WeeklyHours.dayNames[i],
+                    l.dayName(i),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -238,7 +240,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
                   ),
                 ),
                 Text(
-                  open ? 'Open' : 'Closed',
+                  open ? l.open : l.closed,
                   style: TextStyle(
                     color: open ? AppColors.success : AppColors.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -259,26 +261,30 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
                     Expanded(
                       child: _TimeButton(
                         key: Key('hours-$day-$s-open'),
-                        label: WeeklyHours.formatTime(slots[s].open),
+                        label: l.time(slots[s].open),
                         onTap: () => _pickTime(day, s, false),
                       ),
                     ),
-                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('to')),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text(l.timeRangeTo)),
                     Expanded(
                       child: _TimeButton(
                         key: Key('hours-$day-$s-close'),
-                        label: WeeklyHours.formatTime(slots[s].close),
+                        label: l.time(slots[s].close),
                         onTap: () => _pickTime(day, s, true),
                       ),
                     ),
-                    if (s == 1)
-                      IconButton(
-                        tooltip: 'Remove break',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => _set(_hours.withDay(day, [(open: slots[0].open, close: slots[1].close)])),
-                      )
-                    else
-                      const SizedBox(width: 48), // keeps both rows' buttons the same width
+                    // Same 48 px slot in both rows, so the time buttons line up.
+                    SizedBox(
+                      width: 48,
+                      child: s == 1
+                          ? IconButton(
+                              tooltip: l.removeBreak,
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () =>
+                                  _set(_hours.withDay(day, [(open: slots[0].open, close: slots[1].close)])),
+                            )
+                          : null,
+                    ),
                   ],
                 ),
               ),
@@ -288,7 +294,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
                   _hours.withDay(day, [(open: slots[0].open, close: '13:00'), (open: '16:00', close: slots[0].close)]),
                 ),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add a break'),
+                label: Text(l.addBreak),
               ),
           ],
         ),

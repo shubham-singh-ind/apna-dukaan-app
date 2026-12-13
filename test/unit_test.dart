@@ -1,7 +1,9 @@
 import 'package:apna_dukaan_app/core/network/api_exception.dart';
 import 'package:apna_dukaan_app/features/shops/domain/shop.dart';
+import 'package:apna_dukaan_app/l10n/l10n.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 
 import 'support/fakes.dart';
 
@@ -36,10 +38,49 @@ void main() {
     ]);
     expect(h['tue'], isEmpty);
     expect(h.validate(), isNull);
-    expect(WeeklyHours.formatDay(h['mon']), '9:00 AM – 1:00 PM, 4:00 PM – 9:00 PM');
-    expect(WeeklyHours.formatDay(h['sat']), 'Open 24 hours');
-    expect(WeeklyHours.formatDay(h['sun']), 'Closed');
-    expect(h.withDay('mon', [(open: '21:00', close: '09:00')]).validate(), contains('Monday'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(en.daySlots(h['mon']), '9:00 AM – 1:00 PM, 4:00 PM – 9:00 PM');
+    expect(en.daySlots(h['sat']), 'Open 24 hours');
+    expect(en.daySlots(h['sun']), 'Closed');
+    final problem = h.withDay('mon', [(open: '21:00', close: '09:00')]).validate()!;
+    expect(en.hoursProblem(problem), contains('Monday'));
+  });
+
+  test('Hindi: times use the part of the day, statuses and server errors are translated', () {
+    final hi = lookupAppLocalizations(const Locale('hi'));
+    expect(hi.time('09:00'), 'सुबह 9:00');
+    expect(hi.time('13:30'), 'दोपहर 1:30');
+    expect(hi.time('18:00'), 'शाम 6:00');
+    expect(hi.time('21:00'), 'रात 9:00');
+    expect(hi.time('24:00'), 'रात 12:00');
+    const closedNow = OpenStatus(
+      isOpen: false,
+      confirmed: true,
+      label: 'Closed now',
+      next: (opens: true, offset: 1, day: 'tue', time: '09:00'),
+    );
+    expect(hi.statusLine(closedNow), 'अभी बंद है · कल सुबह 9:00 बजे खुलेगी');
+    expect(
+      hi.apiError(const ApiException('Wrong username or password.', statusCode: 401)),
+      'यूज़रनेम या पासवर्ड गलत है।',
+    );
+    // Unknown server text is shown as sent.
+    expect(hi.apiError(const ApiException('Something new', statusCode: 400)), 'Something new');
+  });
+
+  test('Open status detail is built from `next`, like the server', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    OpenStatus s(NextChange next) => OpenStatus(isOpen: !next.opens, confirmed: false, label: '', next: next);
+    expect(en.statusLine(s((opens: false, offset: 0, day: 'mon', time: '21:00'))), 'Likely open · Closes at 9:00 PM');
+    expect(en.statusDetail(s((opens: false, offset: 0, day: 'mon', time: '24:00'))), 'Open till midnight');
+    expect(en.statusDetail(s((opens: true, offset: 0, day: 'mon', time: '16:00'))), 'Opens at 4:00 PM');
+    expect(en.statusDetail(s((opens: true, offset: 1, day: 'tue', time: '00:00'))), 'Opens tomorrow');
+    expect(en.statusDetail(s((opens: true, offset: 3, day: 'thu', time: '10:00'))), 'Opens Thursday at 10:00 AM');
+    // An older server without `next` → its English detail.
+    expect(
+      en.statusDetail(const OpenStatus(isOpen: true, confirmed: false, label: '', detail: 'Closes soon')),
+      'Closes soon',
+    );
   });
 
   test('ApiException reads the server message and field errors', () {

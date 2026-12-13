@@ -48,13 +48,16 @@ class ShopPhoto {
 /// One opening slot, "HH:MM" strings ("24:00" = until midnight).
 typedef TimeSlot = ({String open, String close});
 
+/// A mistake in a weekly schedule: on [day] (0 = Monday), a slot closes before it opens, or the
+/// second slot starts before the first ends. Shown with `context.l10n.hoursProblem`.
+typedef HoursProblem = ({int day, bool secondSlot});
+
 /// Weekly schedule: day key (mon…sun) → 0–2 slots. Empty list = closed that day.
 /// Same JSON shape as the backend (`src/lib/open-status.ts`): `{ "mon": [["09:00","21:00"]], … }`.
 class WeeklyHours {
   const WeeklyHours(this.days);
 
   static const dayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-  static const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   final Map<String, List<TimeSlot>> days;
 
@@ -86,15 +89,13 @@ class WeeklyHours {
   };
 
   /// First problem, or null if valid (mirrors the server's checks).
-  String? validate() {
+  HoursProblem? validate() {
     for (var i = 0; i < dayKeys.length; i++) {
       final slots = this[dayKeys[i]];
       for (final s in slots) {
-        if (minutes(s.open) >= minutes(s.close)) return '${dayNames[i]}: closing time must be after opening time.';
+        if (minutes(s.open) >= minutes(s.close)) return (day: i, secondSlot: false);
       }
-      if (slots.length == 2 && minutes(slots[0].close) > minutes(slots[1].open)) {
-        return '${dayNames[i]}: the second time slot must start after the first one ends.';
-      }
+      if (slots.length == 2 && minutes(slots[0].close) > minutes(slots[1].open)) return (day: i, secondSlot: true);
     }
     return null;
   }
@@ -104,21 +105,8 @@ class WeeklyHours {
     return int.parse(p[0]) * 60 + int.parse(p[1]);
   }
 
-  /// "9:00 AM"; "24:00" (an end time) is "midnight", "00:00" stays "12:00 AM".
-  static String formatTime(String t) {
-    final m = minutes(t);
-    if (m == 24 * 60) return 'midnight';
-    final h = m ~/ 60;
-    final h12 = h % 12 == 0 ? 12 : h % 12;
-    return '$h12:${(m % 60).toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
-  }
-
-  /// "9:00 AM – 1:00 PM, 4:00 PM – 9:00 PM", "Open 24 hours" or "Closed".
-  static String formatDay(List<TimeSlot> slots) {
-    if (slots.isEmpty) return 'Closed';
-    if (slots.length == 1 && slots[0].open == '00:00' && slots[0].close == '24:00') return 'Open 24 hours';
-    return slots.map((s) => '${formatTime(s.open)} – ${formatTime(s.close)}').join(', ');
-  }
+  static bool isAllDay(List<TimeSlot> slots) =>
+      slots.length == 1 && slots[0].open == '00:00' && slots[0].close == '24:00';
 
   @override
   bool operator ==(Object other) =>
@@ -132,9 +120,21 @@ class WeeklyHours {
   int get hashCode => Object.hashAll([for (final d in dayKeys) ...this[d]]);
 }
 
+/// The next opening or closing: [offset] days from today (0 = today), [day] key, "HH:MM" [time].
+typedef NextChange = ({bool opens, int offset, String day, String time});
+
 /// What customers see, computed by the server (`openStatus` in the API).
+/// [label] and [detail] are the server's English text; the app shows its own translation
+/// built from [isOpen], [confirmed] and [next] (`context.l10n.statusLabel/statusDetail`).
 class OpenStatus {
-  const OpenStatus({required this.isOpen, required this.confirmed, required this.label, this.detail, this.setAt});
+  const OpenStatus({
+    required this.isOpen,
+    required this.confirmed,
+    required this.label,
+    this.detail,
+    this.next,
+    this.setAt,
+  });
 
   final bool isOpen;
 
@@ -142,15 +142,25 @@ class OpenStatus {
   final bool confirmed;
   final String label;
   final String? detail;
+  final NextChange? next;
   final DateTime? setAt;
 
   static OpenStatus? fromJson(Object? j) {
     if (j is! Map) return null;
+    final n = j['next'];
     return OpenStatus(
       isOpen: j['isOpen'] as bool? ?? false,
       confirmed: j['confirmed'] as bool? ?? false,
       label: j['label'] as String? ?? '',
       detail: j['detail'] as String?,
+      next: n is Map && n['time'] is String
+          ? (
+              opens: n['kind'] == 'opens',
+              offset: (n['offset'] as num?)?.toInt() ?? 0,
+              day: n['day'] as String? ?? '',
+              time: n['time'] as String,
+            )
+          : null,
       setAt: DateTime.tryParse(j['setAt'] as String? ?? '')?.toLocal(),
     );
   }
