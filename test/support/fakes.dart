@@ -39,10 +39,29 @@ Shop shopFixture(String id, String name, {ShopStatus status = ShopStatus.approve
   photos: const [],
 );
 
+/// [old] with PATCH-style [changes] applied (only the fields the tests use).
+Shop applyChanges(Shop old, Map<String, dynamic> changes) => Shop(
+  id: old.id,
+  name: changes.containsKey('name') ? changes['name'] as String : old.name,
+  address: old.address,
+  status: old.status == ShopStatus.rejected ? ShopStatus.pending : old.status,
+  isActive: old.isActive,
+  verified: old.verified,
+  category: old.category,
+  locality: old.locality,
+  photos: old.photos,
+  lat: changes.containsKey('lat') ? (changes['lat'] as num?)?.toDouble() : old.lat,
+  lng: changes.containsKey('lng') ? (changes['lng'] as num?)?.toDouble() : old.lng,
+);
+
 class FakeShopsRepository implements ShopsRepository {
   FakeShopsRepository(this.shops);
   List<Shop> shops;
   final updates = <Map<String, dynamic>>[];
+  final uploads = <String>[];
+  final reorders = <List<String>>[];
+  final deletes = <String>[];
+  var _photoSeq = 0;
 
   @override
   Future<List<Shop>> myShops() async => shops;
@@ -51,16 +70,54 @@ class FakeShopsRepository implements ShopsRepository {
   Future<Shop> shop(String id) async => shops.firstWhere((s) => s.id == id);
 
   @override
-  Future<Shop> create(ShopInput input) async => shopFixture('new', input.name, status: ShopStatus.pending);
+  Future<Shop> create(ShopInput input) async {
+    final shop = shopFixture('new', input.name, status: ShopStatus.pending);
+    shops = [shop, ...shops];
+    return shop;
+  }
 
   @override
   Future<Shop> update(String id, Map<String, dynamic> changes) async {
     updates.add(changes);
-    final old = shops.firstWhere((s) => s.id == id);
-    final updated = shopFixture(id, (changes['name'] as String?) ?? old.name);
-    shops = [for (final s in shops) s.id == id ? updated : s];
+    final updated = applyChanges(shops.firstWhere((s) => s.id == id), changes);
+    _replace(updated);
     return updated;
   }
+
+  @override
+  Future<ShopPhoto> uploadPhoto(
+    String shopId, {
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    void Function(double progress)? onProgress,
+  }) async {
+    uploads.add('$filename:$contentType');
+    onProgress?.call(1);
+    final shop = shops.firstWhere((s) => s.id == shopId);
+    final photo = ShopPhoto(id: 'p${_photoSeq++}', url: 'https://example.test/$filename', sort: shop.photos.length);
+    _replace(shop.withPhotos([...shop.photos, photo]));
+    return photo;
+  }
+
+  @override
+  Future<void> deletePhoto(String shopId, String photoId) async {
+    deletes.add(photoId);
+    final shop = shops.firstWhere((s) => s.id == shopId);
+    _replace(shop.withPhotos(shop.photos.where((p) => p.id != photoId).toList()));
+  }
+
+  @override
+  Future<Shop> reorderPhotos(String shopId, List<String> ids) async {
+    reorders.add(ids);
+    final shop = shops.firstWhere((s) => s.id == shopId);
+    final byId = {for (final p in shop.photos) p.id: p};
+    final updated = shop.withPhotos([for (final id in ids) byId[id]!]);
+    _replace(updated);
+    return updated;
+  }
+
+  void _replace(Shop shop) => shops = [for (final s in shops) s.id == shop.id ? shop : s];
 
   @override
   Future<Catalog> catalog() async => const Catalog(

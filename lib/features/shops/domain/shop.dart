@@ -85,9 +85,33 @@ class Shop {
   final List<ShopPhoto> photos;
   final String? publicUrl;
 
+  /// Max photos per shop (enforced by the server too).
+  static const maxPhotos = 10;
+
   String? get coverUrl => photos.isEmpty ? null : photos.first.url;
   bool get hasLocation => lat != null && lng != null;
   bool get isLive => status == ShopStatus.approved && isActive;
+
+  /// Same shop with a different photo order (used for optimistic reordering).
+  Shop withPhotos(List<ShopPhoto> next) => Shop(
+    id: id,
+    name: name,
+    description: description,
+    address: address,
+    lat: lat,
+    lng: lng,
+    phone: phone,
+    whatsapp: whatsapp,
+    hours: hours,
+    status: status,
+    rejectedReason: rejectedReason,
+    isActive: isActive,
+    verified: verified,
+    category: category,
+    locality: locality,
+    photos: List.unmodifiable(next),
+    publicUrl: publicUrl,
+  );
 
   factory Shop.fromJson(Map<String, dynamic> j) => Shop(
     id: j['id'] as String,

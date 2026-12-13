@@ -16,10 +16,13 @@ The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Status
 
-Steps 2 and 3 of ARCHITECTURE §3 are done: theme, router, API client, login, session, my shops, switching shops, shop home,
-editing details and adding a shop. **Next is step 4:** photos (upload, reorder, delete), the map location picker, and
-richer add-shop steps. On the shop home, the Photos and Location cards and the checklist items currently show a
-"coming in the next update" message. Search for `_comingSoon` in `shop_home_screen.dart`.
+Steps 2–4 of ARCHITECTURE §3 are done. The app has:
+- sign-in, my shops, switching shops, shop home, edit details
+- **photos:** add, resize on the device, drag to reorder, make cover, delete
+- **map location picker:** OpenStreetMap, "use my location"
+- **add-shop flow:** Details → Photos → Location → "Sent for review"
+
+**Next is step 5 (polish).** Release signing for the Play Store is also still to do.
 
 ## Where things are
 
@@ -33,10 +36,14 @@ lib/core/storage/token_storage.dart  SecureTokenStorage (flutter_secure_storage)
 lib/core/providers.dart              tokenStorageProvider, apiClientProvider
 lib/features/auth/                   AuthRepository, SessionController (sessionProvider: SignedIn/SignedOut), splash, login
 lib/features/shops/                  Shop/ShopInput models, ShopsRepository, MyShopsController (myShopsProvider,
-                                     shopByIdProvider, catalogProvider), list/home/form/switcher screens
+                                     shopByIdProvider, catalogProvider; photo + location ops), screens:
+                                     list, home, form (edit + add step 1), photos (imagePickerProvider),
+                                     location_picker (mapTileUrlProvider), submitted, switcher, widgets/
+lib/core/location/                   LocationService (geolocator; permission + friendly LocationFailure)
 lib/features/account/                account + change password
 lib/shared/widgets/                  AppLogo, StatusChip, ErrorView/EmptyState/MessageBanner, Skeleton, ShopImage
-test/                                widget flow tests with fakes (test/support/fakes.dart) + unit tests
+test/                                widget flow tests: support/harness.dart (pumpApp with fake repos, image picker,
+                                     location; map tiles off) + support/fakes.dart; unit tests
 ```
 
 ## Commands
@@ -67,4 +74,10 @@ automatically, so release APKs can't reach the API without it.
   Screens → Riverpod controllers → repositories → `ApiClient` (dio). Screens never call dio directly.
 - Models are written by hand with `fromJson`/`toJson`. There is no code generation.
 - API base URL comes only from `--dart-define=API_BASE_URL`.
+- **Device features go behind a provider** so tests can fake them: `imagePickerProvider`,
+  `locationServiceProvider`, `mapTileUrlProvider` (null = no tiles, which tests use because they have no network).
+- **Map tiles:** OpenStreetMap's free tiles. Their policy needs the User-Agent (`store.apnadukaan.app`) and the
+  attribution shown. They're fine for low traffic; switch to a paid tile provider if usage grows.
+- **Permissions:** Android location in `AndroidManifest.xml`. iOS photo, camera and location text in `Info.plist`.
+  Location is asked for only when "Use my location" is tapped.
 - API errors are `{ error: { message } }`. Show `message` to the user. A 401 clears the token and returns to login.

@@ -1,45 +1,10 @@
-import 'package:apna_dukaan_app/app/app.dart';
 import 'package:apna_dukaan_app/core/network/api_exception.dart';
-import 'package:apna_dukaan_app/core/providers.dart';
-import 'package:apna_dukaan_app/core/storage/token_storage.dart';
-import 'package:apna_dukaan_app/features/auth/data/auth_repository.dart';
-import 'package:apna_dukaan_app/features/shops/data/shops_repository.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:apna_dukaan_app/features/shops/domain/shop.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fakes.dart';
-
-Future<void> pumpApp(
-  WidgetTester tester, {
-  required FakeShopsRepository shops,
-  FakeAuthRepository? auth,
-  String? savedToken,
-}) async {
-  tester.view.physicalSize = const Size(1170, 2532);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    ProviderScope(
-      retry: (_, _) => null,
-      overrides: [
-        tokenStorageProvider.overrideWithValue(MemoryTokenStorage(savedToken)),
-        authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
-        shopsRepositoryProvider.overrideWithValue(shops),
-      ],
-      child: const ApnaDukaanApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-Future<void> signIn(WidgetTester tester, String password) async {
-  await tester.enterText(find.byKey(const Key('login-username')), 'ramesh');
-  await tester.enterText(find.byKey(const Key('login-password')), password);
-  await tester.tap(find.byKey(const Key('login-submit')));
-  await tester.pumpAndSettle();
-}
+import 'support/harness.dart';
 
 void main() {
   testWidgets('signed out → login; validation and wrong password are shown', (tester) async {

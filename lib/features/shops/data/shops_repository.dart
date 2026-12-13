@@ -23,6 +23,29 @@ class ShopsRepository {
   Future<Shop> update(String id, Map<String, dynamic> changes) async =>
       Shop.fromJson(await _api.patch('/owner/shops/$id', body: changes) as Map<String, dynamic>);
 
+  /// Upload one photo (already resized on the device). Returns the new photo.
+  Future<ShopPhoto> uploadPhoto(
+    String shopId, {
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    void Function(double progress)? onProgress,
+  }) async => ShopPhoto.fromJson(
+    await _api.upload(
+      '/owner/shops/$shopId/photos',
+      bytes: bytes,
+      filename: filename,
+      contentType: contentType,
+      onProgress: onProgress,
+    ) as Map<String, dynamic>,
+  );
+
+  Future<void> deletePhoto(String shopId, String photoId) => _api.delete('/owner/shops/$shopId/photos/$photoId');
+
+  /// [ids] must list every photo of the shop once; the first becomes the cover.
+  Future<Shop> reorderPhotos(String shopId, List<String> ids) async =>
+      Shop.fromJson(await _api.put('/owner/shops/$shopId/photos/order', body: {'ids': ids}) as Map<String, dynamic>);
+
   Future<Catalog> catalog() async {
     final results = await Future.wait([_api.get('/categories'), _api.get('/localities')]);
     return Catalog(

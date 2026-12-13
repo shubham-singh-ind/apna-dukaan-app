@@ -2,6 +2,45 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-13 — Photos, map location and add-shop steps (step 4)
+
+- **Photos** ([photos_screen.dart](../lib/features/shops/presentation/photos_screen.dart)):
+  - add from the gallery (several at once) or the camera (camera not offered on web)
+  - resized on the device to at most 1600 px at quality 80, then uploaded one at a time with a progress ring per
+    photo, and Retry/Remove if an upload fails
+  - long-press and drag to reorder (the dropped photo takes the target's place); tap a photo to View, Make cover
+    or Delete (with a confirm)
+  - limit of 10 photos (`Shop.maxPhotos`)
+  - reordering updates the screen at once and rolls back if the server refuses
+- **Map location** ([location_picker_screen.dart](../lib/features/shops/presentation/location_picker_screen.dart)):
+  - flutter_map with OpenStreetMap tiles and a fixed centre pin: you move the map, not the pin
+  - zoom buttons, and "Use my location" through [LocationService](../lib/core/location/location_service.dart)
+    (permission, location turned off, or blocked → message with a Settings button)
+  - Save sends `PATCH {lat, lng}` rounded to 6 decimals
+  - the shop home shows a small map preview ([location_preview.dart](../lib/features/shops/presentation/widgets/location_preview.dart))
+- **Add-shop flow:** the form is step 1 ("Next: add photos") and creates the PENDING shop. Then
+  `/shop/:id/photos?onboarding=1` → `/shop/:id/location?onboarding=1` (each can be skipped) → `/shop/:id/submitted`
+  ("Sent for review", with what's done) → shop home. The step indicator and bottom bar are in
+  `widgets/onboarding_steps.dart`.
+- **Router:** deep links and refreshes on web now survive the splash screen (`/splash?from=…`). Before this, they
+  always landed on /shops.
+- **Permissions:** Android location; iOS `NSPhotoLibraryUsageDescription`, `NSCameraUsageDescription` and
+  `NSLocationWhenInUseUsageDescription`.
+- **Packages:** image_picker, flutter_map, latlong2, geolocator.
+- **Verified:**
+  - analyze is clean and 12 tests pass. New ones cover: add photos, make cover, delete; drag to reorder; use my
+    location and save; the whole add-shop flow.
+  - The web build was driven in headless Chrome against the real backend (throwaway MySQL):
+    - sign in
+    - map with real tiles, using Chrome's location override
+    - drag the map, then save (checked in the DB)
+    - map preview
+    - Make cover and drag to reorder (order checked in the DB)
+    - a real file upload: a 6016 px, 7.8 MB JPEG was resized to 1600 px and 113 KB, then got 201
+  - Bugs found this way and fixed: drag forward was a no-op; photo tiles shrank because of the highlight border;
+    deep links were lost.
+  - Not tested on a real phone yet (camera, Android/iOS permission prompts).
+
 ## 2026-12-12 — First Android release APK
 
 - Added `android.permission.INTERNET` to the main manifest. Without it, release builds have no network access.

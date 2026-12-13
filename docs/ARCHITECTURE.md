@@ -180,9 +180,10 @@ resolve shops:  0 shops  → /shops (empty state + "Add your shop")
 
 /shop/:id            shop home (switch-shop button in the top bar)
 /shop/:id/details    edit name, category, description, contact, hours
-/shop/:id/photos     manage photos
-/shop/:id/location   map picker
-/shops/new           add a shop (step-by-step)
+/shop/:id/photos     manage photos            (?onboarding=1 → add-shop step 2)
+/shop/:id/location   map picker               (?onboarding=1 → add-shop step 3)
+/shop/:id/submitted  "sent for review" (end of add-shop)
+/shops/new           add a shop: step 1, details (creates the PENDING shop)
 /account             profile, change password, sign out
 ```
 
@@ -201,13 +202,13 @@ resolve shops:  0 shops  → /shops (empty state + "Add your shop")
   Location, Contact & hours. There's also a "View on website" link.
 - **Edit screens:** one topic per screen, a Save button pinned to the bottom (disabled until
   something changes), a "discard changes?" prompt when leaving, and a success message.
-- **Photos:** grid with drag to reorder (the first photo is the cover), per-photo upload progress,
-  long-press to delete with undo. Images are resized on the phone (max 1600 px, ~80% quality)
+- **Photos:** grid with long-press drag to reorder (the first photo is the cover), per-photo upload progress,
+  and tap for View, Make cover or Delete (with a confirm; undo was dropped because deleting can't be undone on the server). Images are resized on the phone (max 1600 px, ~80% quality)
   before upload, to keep them under the 4 MB limit and fast on slow networks.
 - **Location:** full-screen map with a fixed centre pin (move the map, not the pin), a
   "Use my current location" button, and confirm. Location permission is requested only here, with an explanation shown first.
-- **Add shop:** three steps (Basics → Address and location → Photos), then a "Sent for
-  approval" screen.
+- **Add shop:** three steps (Details → Photos → Location), then a "Sent for review" screen.
+  The shop is created at the end of step 1 (photos need a shop id), and steps 2 and 3 can be skipped.
 - **Everywhere:** skeleton loaders instead of spinners, pull to refresh, friendly offline and
   error states with Retry, large touch targets, light haptics on save.
 
@@ -226,7 +227,7 @@ flutter build apk     --dart-define=API_BASE_URL=https://apnadukaan.store
 
 ## 3. Build order
 
-Status is tracked in [HISTORY.md](HISTORY.md). Steps 1–3 were done on 2026-12-12.
+Status is tracked in [HISTORY.md](HISTORY.md). Steps 1–3 were done on 2026-12-12, and step 4 on 2026-12-13.
 
 
 1. **Backend:** schema, owner auth, owner shop API, CORS; then the admin Owners page, owner

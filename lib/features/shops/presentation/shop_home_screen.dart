@@ -13,6 +13,7 @@ import '../../auth/application/session_controller.dart';
 import '../application/shops_controller.dart';
 import '../domain/shop.dart';
 import 'shop_switcher_sheet.dart';
+import 'widgets/location_preview.dart';
 
 /// Dashboard for one shop: cover, status, profile checklist and section cards
 /// that open the edit screens.
@@ -84,10 +85,6 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
     super.dispose();
   }
 
-  void _comingSoon(BuildContext context, String what) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$what is coming in the next update.')));
-  }
-
   @override
   Widget build(BuildContext context) {
     final shop = widget.shop;
@@ -96,6 +93,8 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
     final owner = ref.watch(currentOwnerProvider);
     final shopCount = ref.watch(myShopsProvider).value?.length ?? 1;
     void editDetails() => context.push('/shop/${shop.id}/details');
+    void editPhotos() => context.push('/shop/${shop.id}/photos');
+    void editLocation() => context.push('/shop/${shop.id}/location');
 
     return Scaffold(
       body: RefreshIndicator(
@@ -138,7 +137,7 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
               flexibleSpace: FlexibleSpaceBar(
                 stretchModes: const [StretchMode.zoomBackground],
                 background: shop.coverUrl == null
-                    ? _EmptyCover(onTap: () => _comingSoon(context, 'Photo upload'))
+                    ? _EmptyCover(onTap: editPhotos)
                     : Stack(
                         fit: StackFit.expand,
                         children: [
@@ -168,12 +167,7 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                   const SizedBox(height: 16),
                   _StatusBanner(shop: shop, onEdit: editDetails),
                   const SizedBox(height: 16),
-                  _ProfileChecklist(
-                    shop: shop,
-                    onDetails: editDetails,
-                    onPhotos: () => _comingSoon(context, 'Photo upload'),
-                    onLocation: () => _comingSoon(context, 'Map location'),
-                  ),
+                  _ProfileChecklist(shop: shop, onDetails: editDetails, onPhotos: editPhotos, onLocation: editLocation),
                   const SizedBox(height: 16),
                   _SectionCard(
                     icon: Icons.storefront_outlined,
@@ -201,7 +195,7 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                     icon: Icons.photo_library_outlined,
                     title: 'Photos',
                     trailing: Text('${shop.photos.length}', style: theme.textTheme.titleSmall),
-                    onTap: () => _comingSoon(context, 'Photo upload'),
+                    onTap: editPhotos,
                     children: [
                       if (shop.photos.isEmpty)
                         Text(
@@ -224,11 +218,15 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                   _SectionCard(
                     icon: Icons.location_on_outlined,
                     title: 'Map location',
-                    onTap: () => _comingSoon(context, 'Map location'),
+                    onTap: editLocation,
                     children: [
+                      if (shop.hasLocation) ...[
+                        LocationPreview(lat: shop.lat!, lng: shop.lng!),
+                        const SizedBox(height: 8),
+                      ],
                       Text(
                         shop.hasLocation
-                            ? 'Pinned at ${shop.lat!.toStringAsFixed(5)}, ${shop.lng!.toStringAsFixed(5)}'
+                            ? 'Customers can get directions to your shop.'
                             : 'Not set yet. Customers use it to find you and get directions.',
                         style: theme.textTheme.bodySmall,
                       ),

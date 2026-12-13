@@ -35,6 +35,60 @@ class MyShopsController extends AsyncNotifier<List<Shop>> {
     return shop;
   }
 
+  /// Set (or clear, with nulls) the map pin.
+  Future<Shop> setLocation(String id, double? lat, double? lng) => updateShop(id, {'lat': lat, 'lng': lng});
+
+  /// Upload one photo, then reload the shop so the list and cover update.
+  Future<void> uploadPhoto(
+    String shopId, {
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    void Function(double progress)? onProgress,
+  }) async {
+    final repo = ref.read(shopsRepositoryProvider);
+    await repo.uploadPhoto(shopId, bytes: bytes, filename: filename, contentType: contentType, onProgress: onProgress);
+    await reloadShop(shopId);
+  }
+
+  Future<void> deletePhoto(String shopId, String photoId) async {
+    final current = _find(shopId);
+    if (current != null) _put(current.withPhotos(current.photos.where((p) => p.id != photoId).toList()));
+    try {
+      await ref.read(shopsRepositoryProvider).deletePhoto(shopId, photoId);
+    } finally {
+      await reloadShop(shopId);
+    }
+  }
+
+  /// Optimistic: shows the new order at once, rolls back if the server refuses.
+  Future<void> reorderPhotos(String shopId, List<String> ids) async {
+    final current = _find(shopId);
+    if (current != null) {
+      final byId = {for (final p in current.photos) p.id: p};
+      _put(current.withPhotos([for (final id in ids) ?byId[id]]));
+    }
+    try {
+      _put(await ref.read(shopsRepositoryProvider).reorderPhotos(shopId, ids));
+    } catch (_) {
+      if (current != null) _put(current);
+      rethrow;
+    }
+  }
+
+  Future<Shop> reloadShop(String id) async {
+    final shop = await ref.read(shopsRepositoryProvider).shop(id);
+    _put(shop);
+    return shop;
+  }
+
+  Shop? _find(String id) {
+    for (final s in state.value ?? const <Shop>[]) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
   void _put(Shop shop, {bool prepend = false}) {
     final list = [...?state.value];
     final i = list.indexWhere((s) => s.id == shop.id);

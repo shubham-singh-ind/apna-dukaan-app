@@ -10,6 +10,7 @@ import '../../../shared/widgets/skeleton.dart';
 import '../application/shops_controller.dart';
 import '../domain/catalog.dart';
 import '../domain/shop.dart';
+import 'widgets/onboarding_steps.dart';
 
 /// Edit an existing shop ([shopId] set) or add a new one ([shopId] null).
 /// Save is enabled only when something changed; leaving with unsaved changes asks first.
@@ -148,8 +149,9 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
       if (_isCreate) {
         final shop = await controller.create(_input);
         if (!mounted) return;
-        messenger.showSnackBar(const SnackBar(content: Text('Shop added and sent to Apna Dukaan for review.')));
-        context.go('/shop/${shop.id}');
+        messenger.showSnackBar(const SnackBar(content: Text('Shop saved. Now add some photos.')));
+        // Steps 2 and 3: photos → map location → "sent for review".
+        context.go('/shop/${shop.id}/photos?onboarding=1');
       } else {
         final wasRejected = widget.shop!.status == ShopStatus.rejected;
         await controller.updateShop(widget.shop!.id, _changes);
@@ -225,7 +227,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                     )
-                  : Text(_isCreate ? 'Submit for review' : 'Save changes'),
+                  : Text(_isCreate ? 'Next: add photos' : 'Save changes'),
             ),
           ),
         ),
@@ -235,11 +237,12 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               if (_isCreate) ...[
+                const SizedBox(height: 8),
+                const OnboardingSteps(current: 0),
+                const SizedBox(height: 16),
                 const MessageBanner(
                   tone: BannerTone.info,
-                  message:
-                      'New shops are reviewed by the Apna Dukaan team before they appear to customers. '
-                      'You can add photos and the map location right after.',
+                  message: 'New shops are checked by the Apna Dukaan team before customers can see them.',
                 ),
                 const SizedBox(height: 16),
               ],
