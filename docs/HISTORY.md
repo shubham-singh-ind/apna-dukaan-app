@@ -2,6 +2,18 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-13 — App icon
+
+- New launcher icon: an orange shop with a map pin, an "OPEN" sign and a chat bubble on dark navy (made by the
+  project owner). Sources are in `assets/icon/`; the Gemini watermark was painted out.
+- `flutter_launcher_icons` (dev dependency, config at the end of `pubspec.yaml`) generates Android (legacy +
+  adaptive), iOS (alpha removed, as the App Store needs) and web icons/favicon; the web manifest colours now match.
+- **Android adaptive icon:** the tool insets the foreground 16%, so the artwork shows at 68% size, safe from
+  circle/squircle masks. The background is the artwork's own radial gradient stretched to match, so there is no
+  visible edge. [tool/icon_layers.py](../tool/icon_layers.py) builds the three source files.
+- Gotcha: the tool also edits `ios/Runner.xcodeproj/project.pbxproj` (wrong value for
+  `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS`); that change was reverted.
+
 ## 2026-12-13 — App language: English or Hindi
 
 - **What:** the owner can switch the whole app between English (default) and Hindi at any time: a language

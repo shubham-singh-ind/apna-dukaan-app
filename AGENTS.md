@@ -29,6 +29,8 @@ Steps 2–4 of ARCHITECTURE §3 are done. The app has:
 ## Where things are
 
 ```
+assets/icon/                         app icon sources; tool/icon_layers.py builds them, `dart run flutter_launcher_icons`
+                                     generates Android/iOS/web sizes (config at the end of pubspec.yaml)
 lib/main.dart                        loads the saved language (SharedPreferences) → ProviderScope (retry disabled) → app
 lib/app/app.dart, router.dart        MaterialApp.router; all auth redirects live in router.dart `redirect`
 lib/app/theme/                       AppColors (brand indigo #4F46E5), AppTheme (Plus Jakarta Sans, M3)
@@ -65,6 +67,10 @@ flutter test
 flutter build apk --release                 # → build/app/outputs/flutter-apk/app-release.apk (debug-signed for now)
 flutter build apk --release --split-per-abi # smaller per-CPU APKs; phones use app-arm64-v8a-release.apk
 ```
+
+**App icon:** after `dart run flutter_launcher_icons`, run `git checkout ios/Runner.xcodeproj/project.pbxproj`: the
+tool wrongly changes `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS`. It also insets the Android adaptive
+foreground by 16%, so the foreground is the full-size artwork (don't shrink it yourself).
 
 Android: `INTERNET` permission must stay in `android/app/src/main/AndroidManifest.xml`. Only debug builds get it
 automatically, so release APKs can't reach the API without it.
