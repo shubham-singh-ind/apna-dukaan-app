@@ -45,6 +45,117 @@ class ShopPhoto {
       ShopPhoto(id: j['id'] as String, url: j['url'] as String, sort: (j['sort'] as num?)?.toInt() ?? 0);
 }
 
+/// One opening slot, "HH:MM" strings ("24:00" = until midnight).
+typedef TimeSlot = ({String open, String close});
+
+/// Weekly schedule: day key (mon…sun) → 0–2 slots. Empty list = closed that day.
+/// Same JSON shape as the backend (`src/lib/open-status.ts`): `{ "mon": [["09:00","21:00"]], … }`.
+class WeeklyHours {
+  const WeeklyHours(this.days);
+
+  static const dayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  static const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  final Map<String, List<TimeSlot>> days;
+
+  /// Mon–Sat 9 AM – 9 PM, Sunday closed: a sensible starting point.
+  static WeeklyHours get starter => WeeklyHours({
+    for (final d in dayKeys) d: d == 'sun' ? const <TimeSlot>[] : const [(open: '09:00', close: '21:00')],
+  });
+
+  List<TimeSlot> operator [](String day) => days[day] ?? const [];
+
+  WeeklyHours withDay(String day, List<TimeSlot> slots) => WeeklyHours({...days, day: List.unmodifiable(slots)});
+
+  static WeeklyHours? fromJson(Object? j) {
+    if (j is! Map) return null;
+    return WeeklyHours({
+      for (final d in dayKeys)
+        d: [
+          for (final s in (j[d] as List? ?? const []))
+            if (s is List && s.length == 2) (open: s[0] as String, close: s[1] as String),
+        ],
+    });
+  }
+
+  Map<String, dynamic> toJson() => {
+    for (final d in dayKeys)
+      d: [
+        for (final s in this[d]) [s.open, s.close],
+      ],
+  };
+
+  /// First problem, or null if valid (mirrors the server's checks).
+  String? validate() {
+    for (var i = 0; i < dayKeys.length; i++) {
+      final slots = this[dayKeys[i]];
+      for (final s in slots) {
+        if (minutes(s.open) >= minutes(s.close)) return '${dayNames[i]}: closing time must be after opening time.';
+      }
+      if (slots.length == 2 && minutes(slots[0].close) > minutes(slots[1].open)) {
+        return '${dayNames[i]}: the second time slot must start after the first one ends.';
+      }
+    }
+    return null;
+  }
+
+  static int minutes(String t) {
+    final p = t.split(':');
+    return int.parse(p[0]) * 60 + int.parse(p[1]);
+  }
+
+  /// "9:00 AM"; "24:00" (an end time) is "midnight", "00:00" stays "12:00 AM".
+  static String formatTime(String t) {
+    final m = minutes(t);
+    if (m == 24 * 60) return 'midnight';
+    final h = m ~/ 60;
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    return '$h12:${(m % 60).toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// "9:00 AM – 1:00 PM, 4:00 PM – 9:00 PM", "Open 24 hours" or "Closed".
+  static String formatDay(List<TimeSlot> slots) {
+    if (slots.isEmpty) return 'Closed';
+    if (slots.length == 1 && slots[0].open == '00:00' && slots[0].close == '24:00') return 'Open 24 hours';
+    return slots.map((s) => '${formatTime(s.open)} – ${formatTime(s.close)}').join(', ');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WeeklyHours &&
+      dayKeys.every((d) {
+        final a = this[d], b = other[d];
+        return a.length == b.length && [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((x) => x);
+      });
+
+  @override
+  int get hashCode => Object.hashAll([for (final d in dayKeys) ...this[d]]);
+}
+
+/// What customers see, computed by the server (`openStatus` in the API).
+class OpenStatus {
+  const OpenStatus({required this.isOpen, required this.confirmed, required this.label, this.detail, this.setAt});
+
+  final bool isOpen;
+
+  /// true = the owner set it today; false = a guess from the weekly hours.
+  final bool confirmed;
+  final String label;
+  final String? detail;
+  final DateTime? setAt;
+
+  static OpenStatus? fromJson(Object? j) {
+    if (j is! Map) return null;
+    return OpenStatus(
+      isOpen: j['isOpen'] as bool? ?? false,
+      confirmed: j['confirmed'] as bool? ?? false,
+      label: j['label'] as String? ?? '',
+      detail: j['detail'] as String?,
+      setAt: DateTime.tryParse(j['setAt'] as String? ?? '')?.toLocal(),
+    );
+  }
+}
+
 /// A shop as the owner API returns it (`OwnerShop` in the backend docs/API.md).
 class Shop {
   const Shop({
@@ -65,6 +176,9 @@ class Shop {
     this.hours,
     this.rejectedReason,
     this.publicUrl,
+    this.weeklyHours,
+    this.openNow,
+    this.openStatus,
   });
 
   final String id;
@@ -84,6 +198,16 @@ class Shop {
   final LocalityRef locality;
   final List<ShopPhoto> photos;
   final String? publicUrl;
+
+  /// Weekly schedule, or null if not set.
+  final WeeklyHours? weeklyHours;
+
+  /// The owner's manual status for today (null = not set today; the server
+  /// already drops yesterday's).
+  final bool? openNow;
+
+  /// What customers currently see, or null (no status today and no schedule).
+  final OpenStatus? openStatus;
 
   /// Max photos per shop (enforced by the server too).
   static const maxPhotos = 10;
@@ -111,6 +235,9 @@ class Shop {
     locality: locality,
     photos: List.unmodifiable(next),
     publicUrl: publicUrl,
+    weeklyHours: weeklyHours,
+    openNow: openNow,
+    openStatus: openStatus,
   );
 
   factory Shop.fromJson(Map<String, dynamic> j) => Shop(
@@ -133,10 +260,14 @@ class Shop {
         .map((p) => ShopPhoto.fromJson(p as Map<String, dynamic>))
         .toList(growable: false),
     publicUrl: j['publicUrl'] as String?,
+    weeklyHours: WeeklyHours.fromJson(j['weeklyHours']),
+    openNow: j['openNow'] as bool?,
+    openStatus: OpenStatus.fromJson(j['openStatus']),
   );
 }
 
 /// Editable fields, used for both "add shop" (all required ones set) and edits.
+/// Opening hours and the timing note are edited separately (OpeningHoursScreen).
 class ShopInput {
   const ShopInput({
     required this.name,
@@ -146,7 +277,6 @@ class ShopInput {
     this.description,
     this.phone,
     this.whatsapp,
-    this.hours,
   });
 
   final String name;
@@ -156,7 +286,6 @@ class ShopInput {
   final String? description;
   final String? phone;
   final String? whatsapp;
-  final String? hours;
 
   factory ShopInput.fromShop(Shop s) => ShopInput(
     name: s.name,
@@ -166,7 +295,6 @@ class ShopInput {
     description: s.description,
     phone: s.phone,
     whatsapp: s.whatsapp,
-    hours: s.hours,
   );
 
   /// Blank optional text is sent as null, which clears it on the server.
@@ -178,7 +306,6 @@ class ShopInput {
     'description': _blankToNull(description),
     'phone': _blankToNull(phone),
     'whatsapp': _blankToNull(whatsapp),
-    'hours': _blankToNull(hours),
   };
 
   /// Only the fields that differ from [original] (for PATCH).

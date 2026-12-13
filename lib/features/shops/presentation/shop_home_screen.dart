@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ import '../application/shops_controller.dart';
 import '../domain/shop.dart';
 import 'shop_switcher_sheet.dart';
 import 'widgets/location_preview.dart';
+import 'widgets/open_now_card.dart';
 
 /// Dashboard for one shop: cover, status, profile checklist and section cards
 /// that open the edit screens.
@@ -95,6 +97,27 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
     void editDetails() => context.push('/shop/${shop.id}/details');
     void editPhotos() => context.push('/shop/${shop.id}/photos');
     void editLocation() => context.push('/shop/${shop.id}/location');
+    void editHours() => context.push('/shop/${shop.id}/hours');
+    Future<void> setOpenNow(bool? open) async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await ref.read(myShopsProvider.notifier).setOpenNow(shop.id, open);
+        HapticFeedback.mediumImpact();
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(switch (open) {
+                true => 'Customers now see your shop as open.',
+                false => 'Customers now see your shop as closed.',
+                null => 'Customers now see your usual hours.',
+              }),
+            ),
+          );
+      } on ApiException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
 
     return Scaffold(
       body: RefreshIndicator(
@@ -165,9 +188,20 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                     onSwitch: shopCount > 1 ? () => showShopSwitcher(context, currentShopId: shop.id) : null,
                   ),
                   const SizedBox(height: 16),
+                  // Daily open/closed only matters once customers can see the shop.
+                  if (shop.isLive) ...[
+                    OpenNowCard(shop: shop, onSet: setOpenNow, onEditHours: editHours),
+                    const SizedBox(height: 16),
+                  ],
                   _StatusBanner(shop: shop, onEdit: editDetails),
                   const SizedBox(height: 16),
-                  _ProfileChecklist(shop: shop, onDetails: editDetails, onPhotos: editPhotos, onLocation: editLocation),
+                  _ProfileChecklist(
+                    shop: shop,
+                    onDetails: editDetails,
+                    onPhotos: editPhotos,
+                    onLocation: editLocation,
+                    onHours: editHours,
+                  ),
                   const SizedBox(height: 16),
                   _SectionCard(
                     icon: Icons.storefront_outlined,
@@ -182,12 +216,33 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                   const SizedBox(height: 12),
                   _SectionCard(
                     icon: Icons.call_outlined,
-                    title: 'Contact & hours',
+                    title: 'Contact',
                     onTap: editDetails,
                     children: [
                       _InfoRow(label: 'Phone', value: shop.phone, placeholder: 'Add a phone number'),
                       _InfoRow(label: 'WhatsApp', value: shop.whatsapp, placeholder: 'Add a WhatsApp number'),
-                      _InfoRow(label: 'Hours', value: shop.hours, placeholder: 'Add opening hours'),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _SectionCard(
+                    icon: Icons.schedule_outlined,
+                    title: 'Opening hours',
+                    onTap: editHours,
+                    children: [
+                      if (shop.weeklyHours == null)
+                        Text(
+                          shop.hours?.isNotEmpty == true
+                              ? '${shop.hours}\nSet day-by-day hours so customers see when you are open.'
+                              : 'Not set. Add your hours so customers know when you are open.',
+                          style: theme.textTheme.bodySmall,
+                        )
+                      else ...[
+                        _WeekSummary(hours: shop.weeklyHours!),
+                        if (shop.hours?.isNotEmpty == true) ...[
+                          const SizedBox(height: 6),
+                          Text(shop.hours!, style: theme.textTheme.bodySmall),
+                        ],
+                      ],
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -378,12 +433,14 @@ class _ProfileChecklist extends StatelessWidget {
     required this.onDetails,
     required this.onPhotos,
     required this.onLocation,
+    required this.onHours,
   });
 
   final Shop shop;
   final VoidCallback onDetails;
   final VoidCallback onPhotos;
   final VoidCallback onLocation;
+  final VoidCallback onHours;
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +451,7 @@ class _ProfileChecklist extends StatelessWidget {
       ((shop.description ?? '').trim().length >= 30, 'Describe what you sell', Icons.notes_rounded, onDetails),
       ((shop.phone ?? '').isNotEmpty, 'Add a phone number', Icons.call_outlined, onDetails),
       ((shop.whatsapp ?? '').isNotEmpty, 'Add WhatsApp', Icons.chat_outlined, onDetails),
-      ((shop.hours ?? '').isNotEmpty, 'Add opening hours', Icons.schedule_outlined, onDetails),
+      (shop.weeklyHours != null, 'Add opening hours', Icons.schedule_outlined, onHours),
     ];
     final done = items.where((i) => i.$1).length;
     final todo = items.where((i) => !i.$1).toList();
@@ -501,6 +558,51 @@ class _SectionCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Mon–Sun hours, today in bold.
+class _WeekSummary extends StatelessWidget {
+  const _WeekSummary({required this.hours});
+  final WeeklyHours hours;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now().weekday - 1; // 0 = Monday
+    return Column(
+      children: [
+        for (var i = 0; i < 7; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 84,
+                  child: Text(
+                    WeeklyHours.dayNames[i].substring(0, 3) + (i == today ? ' · Today' : ''),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: i == today ? FontWeight.w800 : FontWeight.w500,
+                      color: i == today ? AppColors.brand : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    WeeklyHours.formatDay(hours[WeeklyHours.dayKeys[i]]),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: i == today ? FontWeight.w800 : FontWeight.w500,
+                      color: hours[WeeklyHours.dayKeys[i]].isEmpty ? AppColors.textSecondary : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

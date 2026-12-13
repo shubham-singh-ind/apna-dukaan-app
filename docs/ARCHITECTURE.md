@@ -91,10 +91,11 @@ Photo URLs are returned **absolute** (`https://apnadukaan.store/uploads/...`).
 | GET | `/owner/shops` | My shops (all statuses) with cover photo, category, locality, status |
 | POST | `/owner/shops` | Add a shop → `status = PENDING` |
 | GET | `/owner/shops/:id` | Full detail: photos, category, locality, status, rejection reason |
-| PATCH | `/owner/shops/:id` | Edit: name, description, categoryId, localityId, address, lat, lng, phone, whatsapp, hours |
+| PATCH | `/owner/shops/:id` | Edit: name, description, categoryId, localityId, address, lat, lng, phone, whatsapp, hours (note), weeklyHours |
 | POST | `/owner/shops/:id/photos` | Upload one photo (multipart `file`) |
 | DELETE | `/owner/shops/:id/photos/:photoId` | Remove a photo |
 | PUT | `/owner/shops/:id/photos/order` | Reorder `{ ids: [...] }`; the first photo is the cover |
+| PUT | `/owner/shops/:id/open-status` | `{ open: true/false/null }`: Open/Closed for today (resets at midnight India time); null = usual hours |
 | GET | `/categories`, `/localities` | Existing public endpoints, reused for pickers |
 
 Validation code shared with the admin routes moves to `src/lib/shops.ts`, with one Zod schema for the
@@ -179,7 +180,8 @@ resolve shops:  0 shops  → /shops (empty state + "Add your shop")
                 2+ shops → /shops (list)
 
 /shop/:id            shop home (switch-shop button in the top bar)
-/shop/:id/details    edit name, category, description, contact, hours
+/shop/:id/details    edit name, category, description, contact
+/shop/:id/hours      weekly opening hours + timing note
 /shop/:id/photos     manage photos            (?onboarding=1 → add-shop step 2)
 /shop/:id/location   map picker               (?onboarding=1 → add-shop step 3)
 /shop/:id/submitted  "sent for review" (end of add-shop)
@@ -199,7 +201,14 @@ resolve shops:  0 shops  → /shops (empty state + "Add your shop")
 - **Shop home:** large cover photo, name, a status chip (**Live**, **Pending review**, **Rejected**
   with reason, **Hidden**), and a **profile checklist** ("Add 3 photos", "Set location",
   "Add WhatsApp number") with a progress ring. Below that are tappable cards: Details, Photos,
-  Location, Contact & hours. There's also a "View on website" link.
+  Location, Contact, Opening hours. There's also a "View on website" link.
+- **Open / closed** (live shops only): a card at the top of the shop home, "Are you open right now?", with two big
+  buttons, **Open** and **Closed**. The choice lasts until midnight (India time). The card shows what customers
+  see ("Likely open · Closes at 9:00 PM"), plus "Use my usual hours" to clear the choice. Rules are in the backend's
+  `src/lib/open-status.ts`; the app shows the server's `openStatus` and doesn't compute it itself.
+- **Opening hours:** one card per day with an Open/Closed switch, time buttons (system time picker), "Add a break",
+  and the shortcuts "Same as Monday every day" and "Open 24 hours". A new schedule starts as Mon–Sat 9–9.
+  The old free-text hours field is now a "timing note" on this screen.
 - **Edit screens:** one topic per screen, a Save button pinned to the bottom (disabled until
   something changes), a "discard changes?" prompt when leaving, and a success message.
 - **Photos:** grid with long-press drag to reorder (the first photo is the cover), per-photo upload progress,

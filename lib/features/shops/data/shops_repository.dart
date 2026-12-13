@@ -46,6 +46,10 @@ class ShopsRepository {
   Future<Shop> reorderPhotos(String shopId, List<String> ids) async =>
       Shop.fromJson(await _api.put('/owner/shops/$shopId/photos/order', body: {'ids': ids}) as Map<String, dynamic>);
 
+  /// Today's manual status: true = open, false = closed, null = use usual hours.
+  Future<Shop> setOpenNow(String shopId, bool? open) async =>
+      Shop.fromJson(await _api.put('/owner/shops/$shopId/open-status', body: {'open': open}) as Map<String, dynamic>);
+
   Future<Catalog> catalog() async {
     final results = await Future.wait([_api.get('/categories'), _api.get('/localities')]);
     return Catalog(

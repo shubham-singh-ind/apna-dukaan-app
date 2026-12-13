@@ -82,7 +82,6 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
   late final _description = TextEditingController(text: widget.shop?.description);
   late final _phone = TextEditingController(text: widget.shop?.phone);
   late final _whatsapp = TextEditingController(text: widget.shop?.whatsapp);
-  late final _hours = TextEditingController(text: widget.shop?.hours);
   late String? _categoryId = _validId(widget.shop?.category.id, widget.catalog.categories.map((c) => c.id));
   late String? _localityId = _validId(widget.shop?.locality.id, widget.catalog.localities.map((l) => l.id));
 
@@ -97,7 +96,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _address, _description, _phone, _whatsapp, _hours]) {
+    for (final c in [_name, _address, _description, _phone, _whatsapp]) {
       c.addListener(_onChanged);
     }
   }
@@ -106,7 +105,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _address, _description, _phone, _whatsapp, _hours]) {
+    for (final c in [_name, _address, _description, _phone, _whatsapp]) {
       c.dispose();
     }
     super.dispose();
@@ -120,14 +119,13 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
     description: _description.text,
     phone: _phone.text,
     whatsapp: _whatsapp.text,
-    hours: _hours.text,
   );
 
   Map<String, dynamic> get _changes => _original == null ? _input.toJson() : _input.diff(_original);
 
   bool get _dirty {
     if (_isCreate) {
-      return [_name, _address, _description, _phone, _whatsapp, _hours].any((c) => c.text.trim().isNotEmpty) ||
+      return [_name, _address, _description, _phone, _whatsapp].any((c) => c.text.trim().isNotEmpty) ||
           _categoryId != null ||
           _localityId != null;
     }
@@ -329,7 +327,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 forceErrorText: _fieldErrors['description'],
               ),
               const SizedBox(height: 16),
-              const _SectionLabel('Contact & hours'),
+              const _SectionLabel('Contact'),
               TextFormField(
                 controller: _phone,
                 enabled: !_busy,
@@ -353,19 +351,6 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 ),
                 forceErrorText: _fieldErrors['whatsapp'],
                 validator: _phoneRule,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _hours,
-                enabled: !_busy,
-                maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Opening hours (optional)',
-                  hintText: 'e.g. Mon–Sat 9am–9pm, Sun closed',
-                  prefixIcon: Icon(Icons.schedule_outlined),
-                  counterText: '',
-                ),
-                forceErrorText: _fieldErrors['hours'],
               ),
             ],
           ),

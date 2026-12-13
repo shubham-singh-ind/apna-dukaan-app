@@ -21,6 +21,7 @@ Steps 2–4 of ARCHITECTURE §3 are done. The app has:
 - **photos:** add, resize on the device, drag to reorder, make cover, delete
 - **map location picker:** OpenStreetMap, "use my location"
 - **add-shop flow:** Details → Photos → Location → "Sent for review"
+- **open / closed today** (OpenNowCard on the shop home) and **weekly opening hours** (`/shop/:id/hours`)
 
 **Next is step 5 (polish).** Release signing for the Play Store is also still to do.
 
@@ -38,7 +39,8 @@ lib/features/auth/                   AuthRepository, SessionController (sessionP
 lib/features/shops/                  Shop/ShopInput models, ShopsRepository, MyShopsController (myShopsProvider,
                                      shopByIdProvider, catalogProvider; photo + location ops), screens:
                                      list, home, form (edit + add step 1), photos (imagePickerProvider),
-                                     location_picker (mapTileUrlProvider), submitted, switcher, widgets/
+                                     location_picker (mapTileUrlProvider), opening_hours, submitted, switcher,
+                                     widgets/ (open_now_card). Shop has weeklyHours (WeeklyHours), openNow, openStatus
 lib/core/location/                   LocationService (geolocator; permission + friendly LocationFailure)
 lib/features/account/                account + change password
 lib/shared/widgets/                  AppLogo, StatusChip, ErrorView/EmptyState/MessageBanner, Skeleton, ShopImage

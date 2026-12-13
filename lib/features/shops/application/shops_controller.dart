@@ -35,6 +35,19 @@ class MyShopsController extends AsyncNotifier<List<Shop>> {
     return shop;
   }
 
+  /// "Open now" / "Closed now" for today, or null to go back to the usual hours.
+  Future<Shop> setOpenNow(String id, bool? open) async {
+    final shop = await ref.read(shopsRepositoryProvider).setOpenNow(id, open);
+    _put(shop);
+    return shop;
+  }
+
+  /// Save the weekly schedule (null clears it) and the free-text timing note.
+  Future<Shop> setHours(String id, WeeklyHours? hours, String? note) => updateShop(id, {
+    'weeklyHours': hours?.toJson(),
+    'hours': (note == null || note.trim().isEmpty) ? null : note.trim(),
+  });
+
   /// Set (or clear, with nulls) the map pin.
   Future<Shop> setLocation(String id, double? lat, double? lng) => updateShop(id, {'lat': lat, 'lng': lng});
 

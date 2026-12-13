@@ -26,6 +26,8 @@ void main() {
     await signIn(tester, 'secret123');
     expect(find.text('Sharma General Store'), findsWidgets);
     expect(find.text('Live'), findsOneWidget);
+    expect(find.text('Are you open right now?'), findsOneWidget);
+    await scrollTo(tester, find.text('Complete your shop profile'));
     expect(find.text('Complete your shop profile'), findsOneWidget);
     expect(find.text('My shops'), findsNothing);
   });
@@ -51,10 +53,7 @@ void main() {
     final repo = FakeShopsRepository([shopFixture('s1', 'Sharma General Store')]);
     await pumpApp(tester, savedToken: 'tok', shops: repo);
 
-    await tester.ensureVisible(find.text('Shop details'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Shop details'));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Shop details'));
     final save = find.byKey(const Key('shop-form-save'));
     expect(tester.widget<FilledButton>(save).onPressed, isNull, reason: 'nothing changed yet');
 

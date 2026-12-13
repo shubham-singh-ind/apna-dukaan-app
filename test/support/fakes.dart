@@ -40,18 +40,46 @@ Shop shopFixture(String id, String name, {ShopStatus status = ShopStatus.approve
 );
 
 /// [old] with PATCH-style [changes] applied (only the fields the tests use).
-Shop applyChanges(Shop old, Map<String, dynamic> changes) => Shop(
-  id: old.id,
-  name: changes.containsKey('name') ? changes['name'] as String : old.name,
-  address: old.address,
+Shop applyChanges(Shop old, Map<String, dynamic> changes) => copyShop(
+  old,
+  name: changes['name'] as String?,
+  lat: changes.containsKey('lat') ? (changes['lat'] as num?)?.toDouble() : old.lat,
+  lng: changes.containsKey('lng') ? (changes['lng'] as num?)?.toDouble() : old.lng,
+  hours: changes.containsKey('hours') ? changes['hours'] as String? : old.hours,
+  weeklyHours: changes.containsKey('weeklyHours') ? WeeklyHours.fromJson(changes['weeklyHours']) : old.weeklyHours,
   status: old.status == ShopStatus.rejected ? ShopStatus.pending : old.status,
+);
+
+Shop copyShop(
+  Shop old, {
+  String? name,
+  double? lat,
+  double? lng,
+  String? hours,
+  WeeklyHours? weeklyHours,
+  ShopStatus? status,
+  bool? openNow,
+  OpenStatus? openStatus,
+  bool clearOpenStatus = false,
+}) => Shop(
+  id: old.id,
+  name: name ?? old.name,
+  address: old.address,
+  status: status ?? old.status,
   isActive: old.isActive,
   verified: old.verified,
   category: old.category,
   locality: old.locality,
   photos: old.photos,
-  lat: changes.containsKey('lat') ? (changes['lat'] as num?)?.toDouble() : old.lat,
-  lng: changes.containsKey('lng') ? (changes['lng'] as num?)?.toDouble() : old.lng,
+  // Null keeps the old value (tests never clear these).
+  lat: lat ?? old.lat,
+  lng: lng ?? old.lng,
+  phone: old.phone,
+  whatsapp: old.whatsapp,
+  hours: hours ?? old.hours,
+  weeklyHours: weeklyHours ?? old.weeklyHours,
+  openNow: clearOpenStatus ? null : (openNow ?? old.openNow),
+  openStatus: clearOpenStatus ? null : (openStatus ?? old.openStatus),
 );
 
 class FakeShopsRepository implements ShopsRepository {
@@ -113,6 +141,20 @@ class FakeShopsRepository implements ShopsRepository {
     final shop = shops.firstWhere((s) => s.id == shopId);
     final byId = {for (final p in shop.photos) p.id: p};
     final updated = shop.withPhotos([for (final id in ids) byId[id]!]);
+    _replace(updated);
+    return updated;
+  }
+
+  final openNowCalls = <bool?>[];
+
+  @override
+  Future<Shop> setOpenNow(String shopId, bool? open) async {
+    openNowCalls.add(open);
+    final old = shops.firstWhere((s) => s.id == shopId);
+    final status = open == null
+        ? null
+        : OpenStatus(isOpen: open, confirmed: true, label: open ? 'Open now' : 'Closed now', setAt: DateTime.now());
+    final updated = copyShop(old, openNow: open, openStatus: status, clearOpenStatus: open == null);
     _replace(updated);
     return updated;
   }

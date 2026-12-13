@@ -2,6 +2,24 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-13 — Open / closed today and weekly opening hours
+
+- **Why:** customers on the website now see whether a shop is open (backend HISTORY, same date). Owners need an
+  easy way to say so.
+- **Shop home:** [OpenNowCard](../lib/features/shops/presentation/widgets/open_now_card.dart), shown for live
+  shops: "Are you open right now?", with big **Open** / **Closed** buttons that respond at once while saving. It shows
+  "Customers see: …" and offers "Use my usual hours" (clears the choice) and "Add/Edit opening hours".
+  The choice resets at midnight India time (server rule). New "Opening hours" summary card and a checklist item.
+- **Hours screen** ([opening_hours_screen.dart](../lib/features/shops/presentation/opening_hours_screen.dart),
+  route `/shop/:id/hours`): per-day switch, time buttons using the system time picker (a 00:00 close is saved as
+  "24:00"), "Add a break", "Same as Monday every day", "Open 24 hours", timing note, "Remove weekly hours". A new
+  schedule starts as Mon–Sat 9 AM–9 PM.
+- **Model:** `WeeklyHours` (same JSON as the backend), `OpenStatus`, `Shop.weeklyHours/openNow/openStatus`.
+  The free-text hours field moved off the details form and onto the hours screen as a "timing note".
+- **API:** `ShopsRepository.setOpenNow` → `PUT /owner/shops/:id/open-status`; hours are saved with the usual PATCH.
+- **Tests:** `test/open_status_test.dart` (tap Open then "Use my usual hours"; start from common hours, open Sunday, save), WeeklyHours unit test; older flow tests
+  scroll past the new card.
+
 ## 2026-12-13 — Photos, map location and add-shop steps (step 4)
 
 - **Photos** ([photos_screen.dart](../lib/features/shops/presentation/photos_screen.dart)):

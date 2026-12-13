@@ -74,6 +74,12 @@ Future<void> signIn(WidgetTester tester, String password) async {
   await tester.pumpAndSettle();
 }
 
+/// Scrolls the main list until [finder] is built and visible.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
+}
+
 /// Scrolls the main list until [finder] is built and visible, then taps it.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);

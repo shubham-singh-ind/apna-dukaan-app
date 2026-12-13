@@ -8,6 +8,7 @@ import '../features/auth/application/session_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/shops/presentation/location_picker_screen.dart';
+import '../features/shops/presentation/opening_hours_screen.dart';
 import '../features/shops/presentation/photos_screen.dart';
 import '../features/shops/presentation/shop_form_screen.dart';
 import '../features/shops/presentation/shop_home_screen.dart';
@@ -73,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               shopId: state.pathParameters['id']!,
               onboarding: state.uri.queryParameters['onboarding'] == '1',
             ),
+          ),
+          GoRoute(
+            path: 'hours',
+            builder: (_, state) => OpeningHoursScreen(shopId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: 'submitted',
