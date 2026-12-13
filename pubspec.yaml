@@ -89,6 +89,10 @@ flutter:
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
 
+  # Brand badge shown in the app (login, splash, home). 2.0x/3.0x variants are picked by screen density.
+  assets:
+    - assets/brand/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

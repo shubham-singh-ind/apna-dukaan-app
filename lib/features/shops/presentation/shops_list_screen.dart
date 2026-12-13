@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/shops_controller.dart';
@@ -48,6 +49,7 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const Padding(padding: EdgeInsets.all(8), child: AppLogo(size: 40)),
         title: Text(l.myShops),
         actions: [
           IconButton(

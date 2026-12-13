@@ -2,6 +2,24 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-13 — Brand badge in the app
+
+- The project owner's round badge is now `assets/brand/logo.png` (256 px, plus `2.0x/` and `3.0x/`), registered
+  in `pubspec.yaml`. `AppLogo` shows it.
+- Shown on the splash (160 px; the separate title was dropped because the badge has the name), the login header
+  (88 px), and at the top left of the home screen: the shop home when there's no back button, and the shops list.
+- **The launcher icon is unchanged** (`assets/icon/`), as asked.
+
+## 2026-12-13 — Category icons
+
+- The server now has an uploaded icon per category (admin → Categories); `/categories` and the shop's `category`
+  carry `iconUrl` (absolute URL, or null). `CategoryRef.iconUrl` reads it (older servers without it → null).
+- [CategoryIcon](../lib/shared/widgets/category_icon.dart) shows it with `Image.network` (icons are 256 px, so the
+  memory cache is enough), or `Icons.category_outlined` when there is none or it fails to load.
+- Shown in the category picker of the shop form and next to the category in Shop details on the shop home.
+- Tests: the fake catalog has a category with an icon; the add-shop flow checks the picker shows both kinds and
+  picks it; a unit test covers `CategoryRef.fromJson`. Checked in the web build against a local server.
+
 ## 2026-12-13 — Smaller photos before upload
 
 - **Why:** shop photos were uploaded at up to 1600 px / quality 80 (often 300 KB – 1 MB, PNGs much more), slow on

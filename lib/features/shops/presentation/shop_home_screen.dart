@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/app_logo.dart';
+import '../../../shared/widgets/category_icon.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../../shared/widgets/shop_image.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -136,6 +138,10 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
               expandedHeight: _coverHeight,
               backgroundColor: AppColors.brandDark,
               foregroundColor: Colors.white,
+              // Brand badge where there's no back button (this is the home screen).
+              leading: ModalRoute.of(context)?.canPop ?? false
+                  ? null
+                  : const Padding(padding: EdgeInsets.all(8), child: AppLogo(size: 40)),
               title: AnimatedOpacity(
                 opacity: _collapsed ? 1 : 0,
                 duration: const Duration(milliseconds: 180),
@@ -212,7 +218,11 @@ class _ShopHomeState extends ConsumerState<_ShopHome> {
                     title: l.shopDetails,
                     onTap: editDetails,
                     children: [
-                      _InfoRow(label: l.category, value: shop.category.name),
+                      _InfoRow(
+                        label: l.category,
+                        value: shop.category.name,
+                        leading: CategoryIcon(category: shop.category, size: 20),
+                      ),
                       _InfoRow(label: l.address, value: '${shop.address}\n${shop.locality.label}'),
                       _InfoRow(label: l.about, value: shop.description, placeholder: l.aboutPlaceholder),
                     ],
@@ -594,11 +604,14 @@ class _WeekSummary extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value, this.placeholder});
+  const _InfoRow({required this.label, required this.value, this.placeholder, this.leading});
 
   final String label;
   final String? value;
   final String? placeholder;
+
+  /// Shown before the value (e.g. the category icon).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -609,6 +622,7 @@ class _InfoRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(width: 84, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+          if (leading != null) ...[leading!, const SizedBox(width: 8)],
           Expanded(
             child: Text(
               empty ? (placeholder ?? '—') : value!,

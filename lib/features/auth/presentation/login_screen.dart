@@ -70,7 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppLogo(size: 56, onDark: true),
+              const AppLogo(size: 88),
               const Spacer(),
               // Language can be picked before signing in.
               TextButton.icon(

@@ -23,13 +23,9 @@ class SplashScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const AppLogo(size: 84, onDark: true),
+                // The badge carries the name, so no separate title.
+                const AppLogo(size: 160),
                 const SizedBox(height: 20),
-                Text(
-                  context.l10n.appTitle,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 6),
                 Text(context.l10n.splashTagline, style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
                 const SizedBox(height: 40),
                 if (session.hasError && !session.isLoading)

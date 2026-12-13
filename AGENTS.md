@@ -51,7 +51,8 @@ lib/features/shops/                  Shop/ShopInput models, ShopsRepository, MyS
 lib/core/images/photo_compressor.dart PhotoCompressor (1280 px, JPEG 75, no EXIF) + photoCompressorProvider, formatBytes
 lib/core/location/                   LocationService (geolocator; permission + friendly LocationFailure)
 lib/features/account/                account + change password
-lib/shared/widgets/                  AppLogo, StatusChip, ErrorView/EmptyState/MessageBanner, Skeleton, ShopImage
+lib/shared/widgets/                  AppLogo (brand badge, assets/brand/; not the launcher icon), StatusChip, ErrorView/EmptyState/MessageBanner, Skeleton, ShopImage,
+                                     CategoryIcon (uploaded category PNG from `iconUrl`, else a generic icon)
 test/                                widget flow tests: support/harness.dart (pumpApp with fake repos, image picker,
                                      location, language store; map tiles off) + support/fakes.dart; unit tests
 ```
