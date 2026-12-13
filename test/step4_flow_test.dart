@@ -97,8 +97,12 @@ void main() {
     await tester.enterText(find.byKey(const Key('shop-name')), 'Gupta Medicals');
     await tester.tap(find.byKey(const Key('shop-category')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Grocery').last);
+    // The category with an uploaded icon shows it; the one without gets the generic icon.
+    expect(find.byKey(const Key('category-icon-c2')), findsWidgets);
+    expect(find.byIcon(Icons.category_outlined), findsWidgets);
+    await tester.tap(find.text('Medical Store').last);
     await tester.pumpAndSettle();
+    expect(find.text('Medical Store'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('shop-address')), '4 Station Road');
     await tester.ensureVisible(find.byKey(const Key('shop-locality')));
     await tester.tap(find.byKey(const Key('shop-locality')));

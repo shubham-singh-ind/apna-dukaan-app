@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/category_icon.dart';
 import '../../../shared/widgets/feedback_views.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../application/shops_controller.dart';
@@ -265,7 +266,19 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 isExpanded: true,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
                 decoration: InputDecoration(labelText: l.category),
-                items: [for (final c in widget.catalog.categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
+                items: [
+                  for (final c in widget.catalog.categories)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Row(
+                        children: [
+                          CategoryIcon(category: c),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(c.name, overflow: TextOverflow.ellipsis)),
+                        ],
+                      ),
+                    ),
+                ],
                 onChanged: _busy ? null : (v) => setState(() => _categoryId = v),
                 forceErrorText: serverError('categoryId'),
                 validator: (v) => v == null ? l.chooseCategory : null,

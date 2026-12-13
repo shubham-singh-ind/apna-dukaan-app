@@ -83,6 +83,17 @@ void main() {
     );
   });
 
+  test('CategoryRef reads the optional icon URL', () {
+    final withIcon = CategoryRef.fromJson({
+      'id': 'c1',
+      'name': 'Grocery',
+      'iconUrl': 'https://x/uploads/categories/a.png',
+    });
+    expect(withIcon.iconUrl, 'https://x/uploads/categories/a.png');
+    expect(CategoryRef.fromJson({'id': 'c2', 'name': 'Sweets', 'iconUrl': null}).iconUrl, isNull);
+    expect(CategoryRef.fromJson({'id': 'c3', 'name': 'Old server'}).iconUrl, isNull);
+  });
+
   test('ApiException reads the server message and field errors', () {
     final req = RequestOptions(path: '/owner/shops');
     final e = ApiException.fromDio(

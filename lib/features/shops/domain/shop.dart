@@ -11,11 +11,15 @@ enum ShopStatus {
 }
 
 class CategoryRef {
-  const CategoryRef({required this.id, required this.name});
+  const CategoryRef({required this.id, required this.name, this.iconUrl});
   final String id;
   final String name;
 
-  factory CategoryRef.fromJson(Map<String, dynamic> j) => CategoryRef(id: j['id'] as String, name: j['name'] as String);
+  /// Absolute URL of the icon uploaded in the admin; null = no icon (the app shows a generic one).
+  final String? iconUrl;
+
+  factory CategoryRef.fromJson(Map<String, dynamic> j) =>
+      CategoryRef(id: j['id'] as String, name: j['name'] as String, iconUrl: j['iconUrl'] as String?);
 }
 
 class LocalityRef {

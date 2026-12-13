@@ -96,7 +96,7 @@ Photo URLs are returned **absolute** (`https://apnadukaan.store/uploads/...`).
 | DELETE | `/owner/shops/:id/photos/:photoId` | Remove a photo |
 | PUT | `/owner/shops/:id/photos/order` | Reorder `{ ids: [...] }`; the first photo is the cover |
 | PUT | `/owner/shops/:id/open-status` | `{ open: true/false/null }`: Open/Closed for today (resets at midnight India time); null = usual hours |
-| GET | `/categories`, `/localities` | Existing public endpoints, reused for pickers |
+| GET | `/categories`, `/localities` | Existing public endpoints, reused for pickers. Categories carry `iconUrl` (absolute, or null) |
 
 Validation code shared with the admin routes moves to `src/lib/shops.ts`, with one Zod schema for the
 editable fields.
@@ -162,7 +162,7 @@ lib/
                    add_shop_screen.dart, widgets/
     account/
       presentation/account_screen.dart, change_password_screen.dart
-  shared/widgets/                # buttons, text fields, empty/error states, skeletons, status chip
+  shared/widgets/                # buttons, text fields, empty/error states, skeletons, status chip, CategoryIcon
 ```
 
 Layers: **screens → Riverpod controllers → repositories → `ApiClient`**. Screens never call

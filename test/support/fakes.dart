@@ -163,7 +163,10 @@ class FakeShopsRepository implements ShopsRepository {
 
   @override
   Future<Catalog> catalog() async => const Catalog(
-    categories: [CategoryRef(id: 'c1', name: 'Grocery')],
+    categories: [
+      CategoryRef(id: 'c1', name: 'Grocery'),
+      CategoryRef(id: 'c2', name: 'Medical Store', iconUrl: 'http://localhost/uploads/categories/med.png'),
+    ],
     localities: [LocalityRef(id: 'l1', name: 'Indiranagar', city: 'Bengaluru')],
   );
 }
