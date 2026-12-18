@@ -81,7 +81,7 @@ model Shop {
 
 All routes use the same `{ data }` / `{ error: { message, details } }` format as the rest of the API.
 A shop the owner doesn't own returns **404**, not 403, so other owners' shop IDs are never confirmed.
-Photo URLs are returned **absolute** (`https://apnadukaan.store/uploads/...`).
+Photo URLs are returned **absolute** (`https://apnadukaan.co.in/uploads/...`).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -236,7 +236,7 @@ people is shown as entered.
 
 ```
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000
-flutter build apk     --dart-define=API_BASE_URL=https://apnadukaan.store
+flutter build apk     --dart-define=API_BASE_URL=https://apnadukaan.co.in
 ```
 
 ---

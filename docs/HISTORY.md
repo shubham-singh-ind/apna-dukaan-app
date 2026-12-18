@@ -2,6 +2,13 @@
 
 The newest entry comes first: what changed, why, and anything a future agent needs to know.
 
+## 2026-12-18 — Server moved to apnadukaan.co.in
+
+- The web app moved from `apnadukaan.store` to `apnadukaan.co.in`, and the old domain no longer resolves, so
+  installed builds can't reach the server. `apiBaseUrl` in [config.dart](../lib/core/config.dart) now defaults to
+  `https://apnadukaan.co.in`; owners need the new APK. The app ID `store.apnadukaan.app` is unchanged on
+  purpose (changing it would make Android treat it as a different app, so updates wouldn't install over it).
+
 ## 2026-12-13 — Brand badge in the app
 
 - The project owner's round badge is now `assets/brand/logo.png` (256 px, plus `2.0x/` and `3.0x/`), registered

@@ -34,7 +34,7 @@ assets/icon/                         app icon sources; tool/icon_layers.py build
 lib/main.dart                        loads the saved language (SharedPreferences) → ProviderScope (retry disabled) → app
 lib/app/app.dart, router.dart        MaterialApp.router; all auth redirects live in router.dart `redirect`
 lib/app/theme/                       AppColors (brand indigo #4F46E5), AppTheme (Plus Jakarta Sans, M3)
-lib/core/config.dart                 API_BASE_URL (--dart-define), default https://apnadukaan.store
+lib/core/config.dart                 API_BASE_URL (--dart-define), default https://apnadukaan.co.in
 lib/core/network/                    ApiClient (dio; unwraps {data}; 401 → session.handleUnauthorized), ApiException
 lib/core/storage/token_storage.dart  SecureTokenStorage (flutter_secure_storage) / MemoryTokenStorage (tests)
 lib/core/providers.dart              tokenStorageProvider, apiClientProvider
